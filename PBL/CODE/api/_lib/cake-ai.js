@@ -138,7 +138,6 @@ function sanitizeAnalysis(raw) {
   };
 }
 
-<<<<<<<< HEAD:api/_lib/cake-ai.js
 function getDefaultEditableDetails() {
   return [
     { id: '1', label: 'Top & Topper', box_2d: [120, 260, 340, 740] },
@@ -159,16 +158,6 @@ async function analyzeWithCloudflareVision(cfAccountId, cfToken, dataUrl) {
       headers: {
         Authorization: `Bearer ${cfToken}`,
         'Content-Type': 'application/json',
-========
-export async function analyzeCakePayload(body) {
-  const apiKey = readSecret('GEMINI_API_KEY') || readSecret('API_KEY');
-  if (!apiKey) {
-    return {
-      status: 500,
-      data: {
-        error:
-          'Missing or placeholder GEMINI_API_KEY. Please add GEMINI_API_KEY in Settings > Secrets or Vercel Environment Variables.',
->>>>>>>> 7aaaefe (feat: add AI cake generation and analysis APIs):PBL/CODE/api/_lib/cake-ai.js
       },
       body: JSON.stringify({
         messages: [
@@ -231,7 +220,6 @@ Examples of details: "Birthday Candles", "Top Piped Swirls", "Sprinkles Border",
 Return ONLY raw valid JSON matching the requested schema.
 `.trim();
 
-<<<<<<<< HEAD:api/_lib/cake-ai.js
     const attempts = [
       { vertexai: false, model: 'gemini-4-hydrogen' },
       { vertexai: false, model: 'gemini-3.1-flash-lite' },
@@ -282,60 +270,6 @@ Return ONLY raw valid JSON matching the requested schema.
                         type: Type.ARRAY,
                         items: { type: Type.INTEGER },
                       },
-========
-  const attempts = [
-    { vertexai: false, model: 'gemini-4-hydrogen' },
-    { vertexai: false, model: 'gemini-3.1-flash-lite' },
-    ...(apiKey.startsWith('AQ.')
-      ? [
-          { vertexai: true, model: 'gemini-2.5-flash' },
-          { vertexai: true, model: 'gemini-4-hydrogen' },
-        ]
-      : []),
-  ];
-
-  let rawText = '';
-  let lastError = null;
-
-  for (const attempt of attempts) {
-    try {
-      const ai = getGeminiClient(apiKey, attempt.vertexai);
-      const response = await ai.models.generateContent({
-        model: attempt.model,
-        contents: {
-          parts: [
-            { inlineData: { mimeType: safeMime, data: cleanBase64 } },
-            { text: prompt },
-          ],
-        },
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              icingType: { type: Type.STRING, enum: ['Soft Icing', 'Fondant'] },
-              cakeType: {
-                type: Type.STRING,
-                enum: ['Bento', '1 Tier', 'Square', 'Rectangle', 'Slab Cake'],
-              },
-              flavor: {
-                type: Type.STRING,
-                enum: ['Chocolate', 'Ube', 'Vanilla', 'Mocha'],
-              },
-              suggestedBasePrice: { type: Type.NUMBER },
-              summary: { type: Type.STRING },
-              originalAppearance: { type: Type.STRING },
-              details: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    id: { type: Type.STRING },
-                    label: { type: Type.STRING },
-                    box_2d: {
-                      type: Type.ARRAY,
-                      items: { type: Type.INTEGER },
->>>>>>>> 7aaaefe (feat: add AI cake generation and analysis APIs):PBL/CODE/api/_lib/cake-ai.js
                     },
                   },
                 },
@@ -375,7 +309,6 @@ Return ONLY raw valid JSON matching the requested schema.
     }
   }
 
-<<<<<<<< HEAD:api/_lib/cake-ai.js
   return {
     status: 200,
     data: {
@@ -399,21 +332,6 @@ export async function generateCakePayload(body) {
     readSecret('VITE_GEMINI_API_KEY');
   const cfAccountId = readSecret('CLOUDFLARE_ACCOUNT_ID') || readSecret('CF_ACCOUNT_ID');
   const cfToken = readSecret('CLOUDFLARE_API_TOKEN') || readSecret('CF_API_TOKEN');
-========
-  const cleaned = rawText
-    .replace(/^```json\s*/i, '')
-    .replace(/```$/i, '')
-    .trim();
-
-  const parsed = JSON.parse(cleaned);
-  return { status: 200, data: sanitizeAnalysis(parsed) };
-}
-
-export async function generateCakePayload(body) {
-  const geminiKey = readSecret('GEMINI_API_KEY') || readSecret('API_KEY');
-  const cfAccountId = readSecret('CLOUDFLARE_ACCOUNT_ID');
-  const cfToken = readSecret('CLOUDFLARE_API_TOKEN');
->>>>>>>> 7aaaefe (feat: add AI cake generation and analysis APIs):PBL/CODE/api/_lib/cake-ai.js
 
   if (!cfAccountId || !cfToken) {
     return {
