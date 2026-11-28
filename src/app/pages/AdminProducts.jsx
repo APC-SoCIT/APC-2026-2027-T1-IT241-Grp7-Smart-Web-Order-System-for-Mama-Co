@@ -1,14 +1,62 @@
-import { useState } from 'react';
-import { Plus, Search, Edit, Trash2, Package, X } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Plus, Search, Edit, Trash2, Package, X, ImagePlus } from 'lucide-react';
 import { useProducts } from '../context/ProductContext';
 import { toast } from 'sonner';
+import { useSubmitLock } from '../hooks/useSubmitLock';
+import { uploadProductImage, deleteProductImage } from '../../lib/productImages';
 const CATEGORIES = [
     'All Day Breakfast', 'Cakes & Pastries', 'Con Yelo Series', 'Milk Coffee',
     'Non Coffee', 'Soda Pop', 'Side/s', 'Extra/s', 'Beverage', 'Other/s', 'Dessert',
 ];
 const EMPTY_FORM = {
     code: '', name: '', category: CATEGORIES[0], price: '', description: '', popular: false, from: false,
+    // image_url: saved photo; imageFile/imagePreview: newly picked photo; imageRemoved: "Remove" clicked
+    image_url: '', imageFile: null, imagePreview: '', imageRemoved: false,
 };
+// ── Product photo picker ──
+function ImagePicker({ form, setForm, disabled }) {
+    const inputRef = useRef(null);
+    const shown = form.imagePreview || (!form.imageRemoved && form.image_url) || '';
+    const pick = (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = ''; // allow picking the same file again
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            toast.error('Please choose an image file (JPG, PNG or WEBP).');
+            return;
+        }
+        setForm((f) => {
+            if (f.imagePreview) URL.revokeObjectURL(f.imagePreview);
+            return { ...f, imageFile: file, imagePreview: URL.createObjectURL(file), imageRemoved: false };
+        });
+    };
+    const remove = () => {
+        setForm((f) => {
+            if (f.imagePreview) URL.revokeObjectURL(f.imagePreview);
+            return { ...f, imageFile: null, imagePreview: '', imageRemoved: !!f.image_url };
+        });
+    };
+    return (<div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">Product Image</label>
+      <div className="flex items-center gap-4">
+        <div className="w-24 h-24 shrink-0 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center">
+          {shown ? (<img src={shown} alt="Product preview" className="w-full h-full object-cover"/>) : (<ImagePlus className="w-8 h-8 text-gray-300"/>)}
+        </div>
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="px-3 py-1.5 bg-[#2C5F4F] hover:bg-[#1F4437] text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+              {shown ? 'Change photo' : 'Upload photo'}
+            </button>
+            {shown && (<button type="button" disabled={disabled} onClick={remove} className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
+                Remove
+              </button>)}
+          </div>
+          <p className="text-xs text-gray-500">JPG, PNG or WEBP. Resized automatically.</p>
+        </div>
+        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={pick} className="hidden"/>
+      </div>
+    </div>);
+}
 // ── Standalone field — defined outside the page so it never remounts on re-render ──
 function FormField({ label, field, type = 'text', placeholder, form, setForm, errors, }) {
     return (<div>
@@ -18,19 +66,22 @@ function FormField({ label, field, type = 'text', placeholder, form, setForm, er
     </div>);
 }
 // ── Standalone modal — same reason ──
-function ProductModal({ title, form, setForm, errors, isEdit, onClose, onSave, }) {
+function ProductModal({ title, form, setForm, errors, isEdit, onClose, onSave, saving, }) {
     const fieldProps = { form, setForm, errors };
+    const close = saving ? () => {} : onClose;
     return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose}/>
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+      <div className="absolute inset-0 bg-black/50" onClick={close}/>
+      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-gray-800">{title}</h2>
-          <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-full">
+          <button onClick={close} className="p-1.5 hover:bg-gray-100 rounded-full">
             <X className="w-5 h-5"/>
           </button>
         </div>
 
         <div className="space-y-4">
+          <ImagePicker form={form} setForm={setForm} disabled={saving}/>
+
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Product Code" field="code" placeholder="e.g. A01" {...fieldProps}/>
             <div>
@@ -62,11 +113,11 @@ function ProductModal({ title, form, setForm, errors, isEdit, onClose, onSave, }
         </div>
 
         <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
+          <button onClick={close} disabled={saving} className="flex-1 py-2.5 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
             Cancel
           </button>
-          <button onClick={onSave} className="flex-1 py-2.5 bg-[#D4A843] hover:bg-[#B8923A] text-white rounded-lg text-sm font-medium transition-colors">
-            {isEdit ? 'Save Changes' : 'Add Product'}
+          <button onClick={onSave} disabled={saving} className="flex-1 py-2.5 bg-[#D4A843] hover:bg-[#B8923A] text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-60">
+            {saving ? (form.imageFile ? 'Uploading photo…' : 'Saving…') : isEdit ? 'Save Changes' : 'Add Product'}
           </button>
         </div>
       </div>
@@ -93,39 +144,71 @@ export default function AdminProducts() {
         setErrors(e);
         return Object.keys(e).length === 0;
     };
-    const openAdd = () => { setForm(EMPTY_FORM); setErrors({}); setShowAdd(true); };
+    const resetForm = (next) => {
+        setForm((f) => {
+            if (f.imagePreview) URL.revokeObjectURL(f.imagePreview);
+            return next;
+        });
+    };
+    const openAdd = () => { resetForm(EMPTY_FORM); setErrors({}); setShowAdd(true); };
     const openEdit = (p) => {
-        setForm({
+        resetForm({
+            ...EMPTY_FORM,
             code: p.code, name: p.name, category: p.category,
             price: String(p.price), description: p.description || '',
             popular: !!p.popular, from: !!p.from,
+            image_url: p.image_url || '',
         });
         setErrors({});
         setEditTarget(p);
     };
-    const handleSave = () => {
+    const [handleSave, saving] = useSubmitLock(async () => {
         if (!validate())
             return;
+
+        // Upload the new photo first, so the product is only saved if the upload worked.
+        let imageChange = {};
+        if (form.imageFile) {
+            try {
+                const url = await uploadProductImage(form.imageFile, form.code);
+                imageChange = { image_url: url };
+            }
+            catch (err) {
+                toast.error(err.message || 'Image upload failed');
+                return;
+            }
+        }
+        else if (form.imageRemoved) {
+            imageChange = { image_url: null };
+        }
+
+        const fields = {
+            code: form.code.trim(), name: form.name.trim(), category: form.category,
+            price: Number(form.price), description: form.description.trim() || undefined,
+            popular: form.popular || undefined, from: form.from || undefined,
+            ...imageChange, // only sent when the photo changed, so normal edits work before the image SQL is run
+        };
+
         if (editTarget) {
-            updateProduct(editTarget.id, {
-                code: form.code.trim(), name: form.name.trim(), category: form.category,
-                price: Number(form.price), description: form.description.trim() || undefined,
-                popular: form.popular || undefined, from: form.from || undefined,
-            });
-            toast.success('Product updated');
+            const ok = await updateProduct(editTarget.id, fields);
+            if (!ok) {
+                if (imageChange.image_url) deleteProductImage(imageChange.image_url);
+                return;
+            }
+            if ('image_url' in imageChange && editTarget.image_url) deleteProductImage(editTarget.image_url);
+            resetForm(EMPTY_FORM);
             setEditTarget(null);
         }
         else {
-            addProduct({
-                code: form.code.trim(), name: form.name.trim(), category: form.category,
-                price: Number(form.price), status: 'active',
-                description: form.description.trim() || undefined,
-                popular: form.popular || undefined, from: form.from || undefined,
-            });
-            toast.success('Product added');
+            const ok = await addProduct({ ...fields, status: 'active' });
+            if (!ok) {
+                if (imageChange.image_url) deleteProductImage(imageChange.image_url);
+                return;
+            }
+            resetForm(EMPTY_FORM);
             setShowAdd(false);
         }
-    };
+    });
     const handleDelete = () => {
         if (!deleteTarget)
             return;
@@ -137,7 +220,7 @@ export default function AdminProducts() {
         updateProduct(p.id, { status: p.status === 'active' ? 'inactive' : 'active' });
         toast.success(`${p.name} marked ${p.status === 'active' ? 'inactive' : 'active'}`);
     };
-    const modalProps = { form, setForm, errors, onClose: editTarget ? () => setEditTarget(null) : () => setShowAdd(false), onSave: handleSave };
+    const modalProps = { form, setForm, errors, saving, onClose: editTarget ? () => setEditTarget(null) : () => setShowAdd(false), onSave: handleSave };
     return (<div className="p-6">
       <div className="mb-6">
         <h1 className="mb-2">Manage Products</h1>
@@ -190,9 +273,9 @@ export default function AdminProducts() {
                   <td className="py-3 px-5 text-sm font-mono text-gray-500">{p.code || '—'}</td>
                   <td className="py-3 px-5">
                     <div className="flex items-center gap-2.5">
-                      <div className="bg-gray-100 p-1.5 rounded-lg">
-                        <Package className="w-4 h-4 text-[#2C5F4F]"/>
-                      </div>
+                      {p.image_url ? (<img src={p.image_url} alt="" loading="lazy" className="w-9 h-9 rounded-lg object-cover border border-gray-100 shrink-0"/>) : (<div className="bg-gray-100 p-1.5 rounded-lg">
+                          <Package className="w-4 h-4 text-[#2C5F4F]"/>
+                        </div>)}
                       <div>
                         <p className="font-medium text-sm leading-tight">{p.name}</p>
                         {p.popular && <span className="text-xs text-[#D4A843] font-medium">Popular</span>}

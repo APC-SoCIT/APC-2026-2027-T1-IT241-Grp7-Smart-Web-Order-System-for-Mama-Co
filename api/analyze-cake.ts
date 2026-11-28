@@ -5,7 +5,7 @@ import {
   sendJson,
   type ApiRequest,
   type ApiResponse,
-} from './_lib/cake-ai';
+} from './_lib/cake-ai.js';
 
 export const config = {
   maxDuration: 60,

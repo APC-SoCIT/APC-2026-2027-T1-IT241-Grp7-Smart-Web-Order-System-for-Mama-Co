@@ -75,7 +75,8 @@ export default function Menu() {
                 from: p.from,
                 popular: p.popular,
                 description: p.description,
-                image: IMAGE_MAP[p.code],
+                // Photo uploaded in Admin → Products; otherwise one of the few bundled images.
+                image: p.image_url || IMAGE_MAP[p.code],
                 choiceGroups: title === 'All Day Breakfast' ? SILOG_CHOICES : undefined,
             })),
         }))

@@ -1,7 +1,7 @@
 {
   "buildCommand": "npm run build",
   "installCommand": "npm install",
-  "outputDirectory": "PBL/CODE/dist",
+  "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
     {

@@ -5,6 +5,12 @@ import { INITIAL_PRODUCTS } from '../../lib/fallbackData';
 
 const ProductContext = createContext(undefined);
 
+// The image_url column comes from supabase/migrations/product_images.sql.
+const isMissingImageColumn = (error) =>
+    error?.code === 'PGRST204' || /image_url/i.test(error?.message || '');
+const IMAGE_SETUP_MESSAGE =
+    'Product images need a one-time database update. Run supabase/migrations/product_images.sql in the Supabase SQL Editor.';
+
 export function ProductProvider({ children }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -41,7 +47,7 @@ export function ProductProvider({ children }) {
             if (!supabase) {
                 setProducts((prev) => [...prev, newProduct]);
                 toast.success('Product added successfully (Local mode)');
-                return;
+                return true;
             }
             const { data, error } = await supabase.from('products').insert([newProduct]).select();
             if (error) throw error;
@@ -49,9 +55,11 @@ export function ProductProvider({ children }) {
                 setProducts((prev) => [...prev, data[0]]);
                 toast.success('Product added successfully');
             }
+            return true;
         } catch (error) {
             console.error('Error adding product:', error);
-            toast.error('Failed to add product');
+            toast.error(isMissingImageColumn(error) ? IMAGE_SETUP_MESSAGE : 'Failed to add product');
+            return false;
         }
     };
 
@@ -60,7 +68,7 @@ export function ProductProvider({ children }) {
             if (!supabase) {
                 setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
                 toast.success('Product updated successfully (Local mode)');
-                return;
+                return true;
             }
             const { data, error } = await supabase.from('products').update(updates).eq('id', id).select();
             if (error) throw error;
@@ -68,9 +76,11 @@ export function ProductProvider({ children }) {
                 setProducts((prev) => prev.map((p) => (p.id === id ? data[0] : p)));
                 toast.success('Product updated successfully');
             }
+            return true;
         } catch (error) {
             console.error('Error updating product:', error);
-            toast.error('Failed to update product');
+            toast.error(isMissingImageColumn(error) ? IMAGE_SETUP_MESSAGE : 'Failed to update product');
+            return false;
         }
     };
 
