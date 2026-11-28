@@ -32,6 +32,8 @@ export default function Signup() {
         // The account is created on the verification page, after the emailed code is entered.
         if (result.needsVerification) {
             navigate(`/verify-email?${new URLSearchParams({ email: result.email })}`);
+        } else if (result.success) {
+            navigate('/');
         }
     });
     

@@ -116,6 +116,10 @@ export default function AccountPage() {
         // The account is created on the verification page, after the emailed code is entered.
         if (res?.needsVerification) {
             navigate(verifyUrl(res.email));
+        } else if (res?.success) {
+            // Email was already confirmed earlier, so the account was created right away.
+            navigate(redirectTo);
+            showPrivacyModal();
         }
     };
     return (<div className="min-h-screen flex">

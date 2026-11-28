@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { supabase, authClient } from '../../lib/supabase';
 import { toast } from 'sonner';
 
 const AuthContext = createContext(undefined);
@@ -35,9 +35,11 @@ export function splitName(full) {
     return { firstName: parts.slice(0, -1).join(' '), lastName: parts[parts.length - 1] };
 }
 
-// ── Email verification state ────────────────────────────────────────────────
-// While a customer is entering their emailed code, we remember what to do once
-// it's verified: create the account (signup) or finish logging in (login).
+// ── Email verification (Supabase Auth) ──────────────────────────────────────
+// Supabase Auth sends the confirmation email. While the customer confirms it,
+// we remember what to do once it's verified: create the account (signup) or
+// finish logging in (login). The customer's password is kept so this tab can
+// detect the confirmation (signing in only works after the email is confirmed).
 const PENDING_VERIFICATION_KEY = 'mama-co-pending-verification';
 
 export function getPendingVerification() {
@@ -50,18 +52,38 @@ export function getPendingVerification() {
 const setPendingVerification = (v) => sessionStorage.setItem(PENDING_VERIFICATION_KEY, JSON.stringify(v));
 const clearPendingVerification = () => sessionStorage.removeItem(PENDING_VERIFICATION_KEY);
 
-async function postJson(url, body) {
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-        });
-        const data = await res.json().catch(() => ({}));
-        return { ok: res.ok, data };
-    } catch {
-        return { ok: false, data: { error: 'Could not reach the server. Please check your connection.' } };
+const verifyRedirectUrl = () => `${window.location.origin}/verify-email`;
+
+// Turns Supabase Auth errors into messages a customer can act on.
+function describeAuthError(error) {
+    const code = error?.code || '';
+    const msg = error?.message || '';
+    if (code === 'email_address_not_authorized' || /not authorized/i.test(msg)) {
+        return "We can't send a confirmation email to this address yet. (The store's free email service only delivers to its team members.) Please use a different email or contact the store.";
     }
+    if (code === 'over_email_send_rate_limit' || error?.status === 429 || /rate limit/i.test(msg)) {
+        return 'Too many confirmation emails were sent recently. Please wait a while and try again.';
+    }
+    if (code === 'email_address_invalid' || /invalid/i.test(msg) && /email/i.test(msg)) {
+        return 'This email address looks invalid. Please check it and try again.';
+    }
+    if (code === 'weak_password' || /password/i.test(msg) && /(weak|at least|characters)/i.test(msg)) {
+        return 'Your password is too weak for email verification. Please use at least 6 characters.';
+    }
+    if (code === 'otp_expired' || /expired/i.test(msg)) {
+        return 'This code has expired. Please request a new one.';
+    }
+    return msg || 'Something went wrong with email verification. Please try again.';
+}
+
+// True once the customer has clicked the confirmation link (or entered the code).
+async function isEmailConfirmedInAuth(email, password) {
+    const { error } = await authClient.auth.signInWithPassword({ email, password });
+    if (!error) {
+        await authClient.auth.signOut().catch(() => {});
+        return { confirmed: true };
+    }
+    return { confirmed: false, error };
 }
 
 // Accounts with these ids only exist in this browser, not in Supabase.
@@ -161,7 +183,7 @@ export function AuthProvider({ children }) {
                 if (customerData) {
                     const userData = { ...customerData, role: customerData.role || 'customer' };
                     if (customerData.email_verified === false) {
-                        return startLoginVerification(userData);
+                        return startLoginVerification(userData, pwd);
                     }
                     setUser(userData);
                     saveLocalCustomer(userData);
@@ -195,7 +217,7 @@ export function AuthProvider({ children }) {
         if (localCust) {
             const userData = { ...localCust, role: localCust.role || 'customer' };
             if (localCust.email_verified === false) {
-                return startLoginVerification(userData);
+                return startLoginVerification(userData, pwd);
             }
             setUser(userData);
             return { success: true, user: userData, role: userData.role };
@@ -217,28 +239,70 @@ export function AuthProvider({ children }) {
         return { success: false };
     };
 
-    // ── Email verification ────────────────────────────────────────────────────
-    // Sends a 6-digit code to `email` and remembers what to do once it's verified.
-    const requestVerification = async (email, pending) => {
-        const { ok, data } = await postJson('/api/send-code', { email });
-        if (!ok || !data.token) {
-            toast.error(data.error || 'Could not send the verification code. Please try again.');
+    // ── Email verification (Supabase Auth) ────────────────────────────────────
+    // Asks Supabase to email a confirmation to `email`.
+    // Returns { success: true } when an email was sent, or
+    // { success: true, alreadyConfirmed: true, current } when the address was confirmed before.
+    const requestVerification = async (email, password, pending) => {
+        const current = { email, password, pending };
+        try {
+            const { data, error } = await authClient.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo: verifyRedirectUrl() },
+            });
+
+            const alreadyInAuth =
+                (error && (error.code === 'user_already_exists' || /already registered/i.test(error.message || ''))) ||
+                (!error && data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0);
+
+            if (error && !alreadyInAuth) {
+                toast.error(describeAuthError(error));
+                return { success: false };
+            }
+
+            if (!alreadyInAuth) {
+                if (data?.session) {
+                    // Project auto-confirms emails: nothing to wait for.
+                    await authClient.auth.signOut().catch(() => {});
+                    return { success: true, alreadyConfirmed: true, current };
+                }
+                setPendingVerification(current);
+                toast.success(`We sent a confirmation email to ${email}`);
+                return { success: true };
+            }
+
+            // This email went through verification before: confirmed already, or still waiting?
+            const check = await isEmailConfirmedInAuth(email, password);
+            if (check.confirmed) return { success: true, alreadyConfirmed: true, current };
+            if (check.error?.code === 'email_not_confirmed' || /not confirmed/i.test(check.error?.message || '')) {
+                const { error: resendError } = await authClient.auth.resend({
+                    type: 'signup',
+                    email,
+                    options: { emailRedirectTo: verifyRedirectUrl() },
+                });
+                if (resendError) {
+                    toast.error(describeAuthError(resendError));
+                    return { success: false };
+                }
+                setPendingVerification(current);
+                toast.success(`We sent a confirmation email to ${email}`);
+                return { success: true };
+            }
+            toast.error('This email was verified before with a different password. Please use that password, or contact the store.');
+            return { success: false };
+        } catch (err) {
+            console.error('Email verification request failed:', err);
+            toast.error('Could not reach the email service. Please check your connection and try again.');
             return { success: false };
         }
-        setPendingVerification({ email, token: data.token, pending });
-        if (data.devCode) {
-            // Only happens in local development when no email account is configured.
-            toast.info(`Dev mode (no email set up): your code is ${data.devCode}`, { duration: 30000 });
-        } else {
-            toast.success(`We sent a 6-digit code to ${email}`);
-        }
-        return { success: true };
     };
 
     // Customer found at login but hasn't verified their email yet.
-    const startLoginVerification = async (userData) => {
+    const startLoginVerification = async (userData, password) => {
         const email = String(userData.email || '').trim().toLowerCase();
-        const res = await requestVerification(email, { type: 'login', user: userData });
+        const res = await requestVerification(email, password, { type: 'login', user: userData });
+        if (res.alreadyConfirmed) return finishVerification(res.current);
         return { success: false, needsVerification: res.success, email };
     };
 
@@ -248,7 +312,22 @@ export function AuthProvider({ children }) {
             toast.error('Your verification session expired. Please start again.');
             return { success: false };
         }
-        return requestVerification(email, current.pending);
+        try {
+            const { error } = await authClient.auth.resend({
+                type: 'signup',
+                email,
+                options: { emailRedirectTo: verifyRedirectUrl() },
+            });
+            if (error) {
+                toast.error(describeAuthError(error));
+                return { success: false };
+            }
+            toast.success(`We sent another confirmation email to ${email}`);
+            return { success: true };
+        } catch {
+            toast.error('Could not reach the email service. Please try again.');
+            return { success: false };
+        }
     };
 
     // Creates the customer record once their email is verified.
@@ -330,41 +409,78 @@ export function AuthProvider({ children }) {
         return { success: true, user: newCustomerObj, role: 'customer' };
     };
 
-    // Checks the code the customer typed, then finishes their signup or login.
+    // Email is confirmed: create the account (signup) or finish logging in (login).
+    const finishingRef = useRef(false);
+    const finishVerification = async (current) => {
+        if (finishingRef.current) return { success: false, busy: true };
+        finishingRef.current = true;
+        try {
+            if (current.pending?.type === 'signup') {
+                const res = await createCustomer(current.pending.data);
+                if (res.success) clearPendingVerification();
+                return res;
+            }
+
+            // Login: mark the account verified so they aren't asked again.
+            const u = { ...current.pending.user, email_verified: true };
+            if (supabase && !isLocalOnlyId(u.id)) {
+                const { error } = await supabase.from('customers').update({ email_verified: true }).eq('id', u.id);
+                if (error) console.warn('Could not mark email as verified:', error);
+            }
+            saveLocalCustomer(u);
+            setUser(u);
+            clearPendingVerification();
+            toast.success('Email verified! Welcome back.');
+            return { success: true, user: u, role: u.role || 'customer' };
+        } finally {
+            finishingRef.current = false;
+        }
+    };
+
+    // Called repeatedly by the verify page: has the customer clicked the link in the email yet?
+    // Silent (no toasts) while still waiting.
+    const checkEmailConfirmed = async (email) => {
+        const current = getPendingVerification();
+        if (!current || current.email !== email) return { success: false, expired: true };
+        try {
+            const check = await isEmailConfirmedInAuth(current.email, current.password);
+            if (!check.confirmed) return { success: false, waiting: true };
+        } catch {
+            return { success: false, waiting: true };
+        }
+        return finishVerification(current);
+    };
+
+    // The customer typed the code from the email (only shown if the Supabase email template includes {{ .Token }}).
     const verifyEmail = async (email, code) => {
         const current = getPendingVerification();
         if (!current || current.email !== email) {
             toast.error('Your verification session expired. Please start again.');
             return { success: false, expired: true };
         }
-
-        const { ok, data } = await postJson('/api/verify-code', { email, code, token: current.token });
-        if (!ok || !data.ok) {
-            toast.error(data.error || 'Incorrect code. Please try again.');
+        try {
+            const { error } = await authClient.auth.verifyOtp({ email, token: code, type: 'signup' });
+            if (error) {
+                // The link may have been clicked already, which makes the code unusable; check that first.
+                const check = await isEmailConfirmedInAuth(current.email, current.password);
+                if (!check.confirmed) {
+                    toast.error(/expired/i.test(error.message || '') || error.code === 'otp_expired'
+                        ? 'This code is incorrect or has expired. Please check the latest email or resend.'
+                        : describeAuthError(error));
+                    return { success: false };
+                }
+            } else {
+                await authClient.auth.signOut().catch(() => {});
+            }
+        } catch {
+            toast.error('Could not reach the email service. Please try again.');
             return { success: false };
         }
-
-        if (current.pending?.type === 'signup') {
-            const res = await createCustomer(current.pending.data);
-            if (res.success) clearPendingVerification();
-            return res;
-        }
-
-        // Login: mark the account verified so they aren't asked again.
-        const u = { ...current.pending.user, email_verified: true };
-        if (supabase && !isLocalOnlyId(u.id)) {
-            const { error } = await supabase.from('customers').update({ email_verified: true }).eq('id', u.id);
-            if (error) console.warn('Could not mark email as verified:', error);
-        }
-        saveLocalCustomer(u);
-        setUser(u);
-        clearPendingVerification();
-        toast.success('Email verified!');
-        return { success: true, user: u, role: u.role || 'customer' };
+        return finishVerification(current);
     };
 
-    // Step 1 of signup: check the email is free, then email a code.
-    // The account itself is only created in verifyEmail() once the code is correct.
+    // Step 1 of signup: check the email is free, then send the confirmation email.
+    // The account itself is only created once the email is confirmed (finishVerification).
     const signup = async (userData) => {
         const cleanEmail = String(userData.email || '').trim().toLowerCase();
         const firstName = String(userData.firstName || '').trim();
@@ -392,7 +508,7 @@ export function AuthProvider({ children }) {
             return { success: false };
         }
 
-        const res = await requestVerification(cleanEmail, {
+        const res = await requestVerification(cleanEmail, userData.password, {
             type: 'signup',
             data: {
                 firstName,
@@ -404,6 +520,8 @@ export function AuthProvider({ children }) {
                 address: userData.address || '',
             },
         });
+        // Email was confirmed in an earlier attempt: create the account right away.
+        if (res.alreadyConfirmed) return finishVerification(res.current);
         return { success: false, needsVerification: res.success, email: cleanEmail };
     };
 
@@ -449,6 +567,7 @@ export function AuthProvider({ children }) {
             login,
             signup,
             verifyEmail,
+            checkEmailConfirmed,
             resendVerification,
             logout,
             updateUser,

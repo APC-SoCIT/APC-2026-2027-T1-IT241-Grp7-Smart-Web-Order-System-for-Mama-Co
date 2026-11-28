@@ -21,3 +21,16 @@ const supabaseUrl = isValidEnvUrl ? envUrl : DEFAULT_SUPABASE_URL;
 const supabaseKey = isValidEnvKey ? envKey : DEFAULT_SUPABASE_KEY;
 
 export const supabase = createClient(supabaseUrl, supabaseKey);
+
+// Used ONLY for email verification (Supabase Auth sends the confirmation email).
+// It never saves a login session, so the main `supabase` client above stays
+// anonymous and the app's normal table access is unaffected.
+export const authClient = createClient(supabaseUrl, supabaseKey, {
+    auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        flowType: 'implicit',
+        storageKey: 'mama-co-email-verify',
+    },
+});
