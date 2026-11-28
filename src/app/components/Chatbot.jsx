@@ -65,74 +65,96 @@ export default function Chatbot() {
     useEffect(() => {
         scrollToBottom();
     }, [messages]);
+    // Built-in FAQ answers, used only when the AI assistant can't be reached.
     const getBotResponse = (userMessage) => {
-        const lowerMessage = userMessage.toLowerCase();
-        // Menu-related responses
-        if (lowerMessage.includes('menu') || lowerMessage.includes('what do you have')) {
-            return "We offer a variety of delicious items including Chocolate Cakes, Cheesecakes (Biscoff & Blueberry), and Filipino Desserts (Halo Halo & Mais Con Yelo)! You can check out our Products page to see all the options with pictures and prices.";
+        const m = userMessage.toLowerCase();
+        const has = (...words) => words.some((w) => m.includes(w));
+        if (has('delivery fee', 'shipping', 'magkano delivery', 'deliver')) {
+            return "Delivery has a flat fee of ₱50, added at checkout. Just add items to your cart and enter your delivery details on the Checkout page.";
         }
-        // Hours-related responses
-        if (lowerMessage.includes('hour') || lowerMessage.includes('open') || lowerMessage.includes('close')) {
-            return "Our main store is open Monday-Friday: 6:00 AM - 8:00 PM, Saturday: 7:00 AM - 9:00 PM, and Sunday: 7:00 AM - 7:00 PM. We have multiple locations with varying hours!";
+        if (has('pay', 'gcash', 'maya', 'cod', 'cash')) {
+            return "We accept Cash on Delivery (COD), GCash, and PayMaya. You can choose your payment method on the Checkout page.";
         }
-        // Location-related responses
-        if (lowerMessage.includes('location') || lowerMessage.includes('where') || lowerMessage.includes('address')) {
-            return "We have 4 locations! Our main store is at 123 Bakery Street, Sweet City. Check our Branches page for all locations and their specific details.";
+        if (has('menu', 'what do you have', 'food', 'drinks', 'coffee', 'breakfast', 'silog', 'halo')) {
+            return "We serve all-day breakfast (silog meals), cakes & pastries, cheesecakes, Filipino desserts like Halo-Halo and Mais Con Yelo, coffee and other drinks. See the Products page for the full menu with prices.";
         }
-        // Cake-related responses
-        if (lowerMessage.includes('cake') || lowerMessage.includes('custom')) {
-            return "We specialize in custom cakes and delicious chocolate cakes! Visit our Design page to create your dream cake with AI customization. Our signature items include BG2 Jr Chocolate Moist Decadent Cake and BG9 Chocolate Moist Decadent Cake. We offer various sizes, flavors, and frostings!";
+        if (has('price', 'cost', 'how much', 'magkano')) {
+            return "Prices depend on the item. You'll find the current price of every item on the Products page.";
         }
-        // Order-related responses
-        if (lowerMessage.includes('order') || lowerMessage.includes('delivery')) {
-            return "You can order directly from our website! Browse our menu, add items to your cart, and proceed to checkout. We offer pickup and delivery options for your convenience.";
+        if (has('hour', 'open', 'close', 'bukas', 'sarado', 'schedule', 'time')) {
+            return "Our store hours:\n• Mon–Thu: 12:00 AM – 11:59 PM\n• Fri: 12:00 AM – 4:00 PM, then 6:15 PM – 11:59 PM\n• Sat–Sun: 12:00 AM – 11:59 PM";
         }
-        // Price-related responses
-        if (lowerMessage.includes('price') || lowerMessage.includes('cost') || lowerMessage.includes('how much')) {
-            return "Our prices vary by item. Cakes start from ₱179, Cheesecakes from ₱439, and Filipino Desserts from ₱119. Check our Products page for detailed pricing!";
+        if (has('location', 'where', 'address', 'branch', 'saan')) {
+            return "We're at Fat Mama Ph – Villa Lourdes, Purok 4, Mataas Na Lupa, Lipa City, Batangas. More branches are coming soon! See the Branches page for details.";
         }
-        // Catering-related responses
-        if (lowerMessage.includes('cater') || lowerMessage.includes('event') || lowerMessage.includes('party')) {
-            return "Yes, we offer full catering services for weddings, corporate events, and parties! Visit our Inquiries page or call us at (555) 123-4567 to discuss your event needs.";
+        if (has('custom', 'design', 'birthday', 'wedding', 'cake')) {
+            return "You can design your own cake on the Design page! Submit your design, our staff will review it and set a price, then you can order it from My Orders.";
         }
-        // Greeting responses
-        if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
-            return "Hello! Welcome to Fat Mama! How can I assist you today? Feel free to ask about our menu, hours, locations, or custom cakes!";
+        if (has('track', 'my order', 'status')) {
+            return "You can see and track your orders on the My Orders page (you need to be signed in).";
         }
-        // Thank you responses
-        if (lowerMessage.includes('thank')) {
-            return "You're very welcome! If you have any other questions, feel free to ask. Have a wonderful day!";
+        if (has('order', 'buy', 'checkout')) {
+            return "To order: browse the Products page, add items to your cart, then go to Checkout. You'll need to sign in and accept our privacy policy first.";
         }
-        // Default response
-        return "I'm here to help! You can ask me about our menu, hours, locations, custom cakes, catering services, or anything else. What would you like to know?";
+        if (has('contact', 'phone', 'call', 'email', 'number')) {
+            return "You can call us at 0997 811 4442 or email fatmama.ph@gmail.com. For special requests, you can also use the Inquiries page.";
+        }
+        if (has('account', 'sign up', 'signup', 'register', 'login', 'log in', 'verify')) {
+            return "Create an account on the Account page with your first name, last name, email and password, then confirm your email using the link we send you.";
+        }
+        if (has('thank', 'salamat')) {
+            return "You're very welcome! Let me know if you have any other questions about Fat Mama. 😊";
+        }
+        if (/\b(hi|hello|hey|good (morning|afternoon|evening))\b/.test(m)) {
+            return "Hello! Welcome to Fat Mama! Ask me about our menu, store hours, location, delivery, payment or custom cakes.";
+        }
+        return "Sorry, I can only help with questions about Fat Mama — our menu, orders, delivery, custom cakes, hours and location. 😊";
+    };
+
+    // Asks the AI assistant (server: api/chat). Returns null if it isn't available.
+    const askAssistant = async (text, history) => {
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, history }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && typeof data.answer === 'string' && data.answer) return data.answer;
+            if (res.status === 400 && data.error) return data.error;
+            return null;
+        } catch {
+            return null;
+        }
     };
     const handleSend = async () => {
-        if (!inputValue.trim())
+        const sentText = inputValue.trim();
+        if (!sentText || isTyping)
             return;
         const userMessage = {
             id: Date.now().toString(),
-            text: inputValue,
+            text: sentText,
             sender: 'user',
             timestamp: new Date(),
         };
-        const sentText = inputValue;
+        // Recent conversation (without the greeting) so the assistant understands follow-up questions.
+        const history = messages
+            .filter((msg) => msg.id !== '1')
+            .slice(-6)
+            .map((msg) => ({ role: msg.sender === 'user' ? 'user' : 'assistant', text: msg.text }));
         setMessages((prev) => [...prev, userMessage]);
         setInputValue('');
         setIsTyping(true);
         logMessage('user', sentText);
-        // Simulate bot thinking delay
-        setTimeout(() => {
-            const botText = getBotResponse(sentText);
-            logMessage('bot', botText);
-            const botResponse = {
-                id: (Date.now() + 1).toString(),
-                text: botText,
-                sender: 'bot',
-                timestamp: new Date(),
-            };
-            setMessages((prev) => [...prev, botResponse]);
-            setIsTyping(false);
-        }, 1000);
+        const botText = (await askAssistant(sentText, history)) ?? getBotResponse(sentText);
+        logMessage('bot', botText);
+        setMessages((prev) => [...prev, {
+            id: (Date.now() + 1).toString(),
+            text: botText,
+            sender: 'bot',
+            timestamp: new Date(),
+        }]);
+        setIsTyping(false);
     };
     const handleKeyPress = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -142,9 +164,9 @@ export default function Chatbot() {
     };
     const quickQuestions = [
         "What's on the menu?",
-        "What are your hours?",
-        "Where are you located?",
-        "Can I order a custom cake?",
+        "What are your store hours?",
+        "How much is delivery?",
+        "How do I order a custom cake?",
     ];
     const handleQuickQuestion = (question) => {
         setInputValue(question);
@@ -165,7 +187,7 @@ export default function Chatbot() {
               </div>
               <div>
                 <h3 className="font-bold text-white text-base">Fat Mama Assistant</h3>
-                <p className="text-xs text-amber-100">Online • Ready to help!</p>
+                <p className="text-xs text-amber-100">AI assistant • Fat Mama questions only</p>
               </div>
             </div>
             <button onClick={() => { sessionStorage.setItem('fatmama-chat-greeted', '1'); setIsOpen(false); }} className="hover:bg-[#B8923A] p-1 rounded transition-colors">
@@ -179,7 +201,7 @@ export default function Chatbot() {
                 <div className={`max-w-[80%] p-3 rounded-lg ${message.sender === 'user'
                     ? 'bg-[#D4A843] text-white'
                     : 'bg-white text-gray-800 border border-gray-200'}`}>
-                  <p className="text-sm">{message.text}</p>
+                  <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
                   <p className={`text-xs mt-1 ${message.sender === 'user' ? 'text-amber-100' : 'text-gray-400'}`}>
                     {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
@@ -211,8 +233,8 @@ export default function Chatbot() {
           {/* Input */}
           <div className="p-4 border-t bg-white rounded-b-lg">
             <div className="flex gap-2">
-              <input type="text" value={inputValue} onChange={(e) => setInputValue(e.target.value)} onKeyPress={handleKeyPress} placeholder="Type your message..." className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4A843]"/>
-              <button onClick={handleSend} disabled={!inputValue.trim()} className="bg-[#D4A843] hover:bg-[#B8923A] disabled:bg-gray-300 disabled:cursor-not-allowed text-white p-2 rounded-lg transition-colors">
+              <input type="text" value={inputValue} maxLength={500} onChange={(e) => setInputValue(e.target.value)} onKeyDown={handleKeyPress} placeholder="Ask about our menu, orders, hours..." className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4A843]"/>
+              <button onClick={handleSend} disabled={!inputValue.trim() || isTyping} className="bg-[#D4A843] hover:bg-[#B8923A] disabled:bg-gray-300 disabled:cursor-not-allowed text-white p-2 rounded-lg transition-colors">
                 <Send className="w-5 h-5"/>
               </button>
             </div>

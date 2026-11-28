@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { answerChat } from './api/_lib/chat-ai.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -598,6 +599,17 @@ Return ONLY the prompt text, no quotes or markdown.
       }
       const message = err instanceof Error ? err.message : 'Failed to generate custom cake';
       res.status(500).json({ error: message });
+    }
+  });
+
+  // AI FAQ chatbot (same logic as the Vercel function api/chat.ts)
+  app.post('/api/chat', async (req: Request, res: Response) => {
+    try {
+      const result = await answerChat(req.body);
+      res.status(result.status).json(result.data);
+    } catch (err) {
+      console.error('Chat Error:', err);
+      res.status(500).json({ error: 'Something went wrong. Please try again.' });
     }
   });
 
