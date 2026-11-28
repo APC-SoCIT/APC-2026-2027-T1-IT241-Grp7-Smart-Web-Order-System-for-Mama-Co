@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
 import AccountPage from "./pages/AccountPage";
+import VerifyEmail from "./pages/VerifyEmail";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 import Services from "./pages/Services";
@@ -26,6 +27,7 @@ import AdminChats from "./pages/AdminChats";
 import ProfilePage from "./pages/ProfilePage";
 export const router = createBrowserRouter([
     { path: "/account", Component: AccountPage },
+    { path: "/verify-email", Component: VerifyEmail },
     {
         path: "/",
         Component: Layout,

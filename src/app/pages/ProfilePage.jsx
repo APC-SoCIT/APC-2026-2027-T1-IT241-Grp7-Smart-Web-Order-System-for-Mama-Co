@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, splitName } from '../context/AuthContext';
 import { useOrders } from '../context/OrderContext';
 import { useInquiries } from '../context/InquiryContext';
 import { useDelivery } from '../context/DeliveryContext';
@@ -105,13 +105,17 @@ export default function ProfilePage() {
     const meta = ROLE_META[role] ?? ROLE_META.user;
     const RoleIcon = meta.icon;
     // ── Personal info ─────────────────────────────────────────────────────────
-    const [name, setName] = useState(user?.name || '');
+    // Older accounts only have a single "name"; split it so they can edit first/last separately.
+    const [firstName, setFirstName] = useState(() => user?.first_name ?? splitName(user?.name).firstName);
+    const [lastName, setLastName] = useState(() => user?.last_name ?? splitName(user?.name).lastName);
     const [phone, setPhone] = useState(savedDeliveryInfo?.phone || '');
     const [infoErrors, setInfoErrors] = useState({});
     const handleSaveInfo = () => {
         const errs = {};
-        if (!name.trim())
-            errs.name = 'Name cannot be empty';
+        if (!firstName.trim())
+            errs.firstName = 'First name cannot be empty';
+        if (!lastName.trim())
+            errs.lastName = 'Last name cannot be empty';
         if (role === 'user' && phone && !/^[0-9\s\-\+\(\)]+$/.test(phone))
             errs.phone = 'Enter a valid phone number';
         if (Object.keys(errs).length) {
@@ -119,7 +123,11 @@ export default function ProfilePage() {
             return;
         }
         setInfoErrors({});
-        updateUser({ name: name.trim() });
+        updateUser({
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            name: `${firstName.trim()} ${lastName.trim()}`,
+        });
         if (role === 'user' && savedDeliveryInfo) {
             saveDeliveryInfo({ ...savedDeliveryInfo, phone: phone.trim() });
         }
@@ -323,7 +331,10 @@ export default function ProfilePage() {
               Personal Information
             </h2>
 
-            <Field label="Full Name" value={name} onChange={setName} error={infoErrors.name} placeholder="Your name"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="First Name" value={firstName} onChange={setFirstName} error={infoErrors.firstName} placeholder="First name"/>
+              <Field label="Last Name" value={lastName} onChange={setLastName} error={infoErrors.lastName} placeholder="Last name"/>
+            </div>
 
             {role === 'user' && (<Field label="Contact Number" value={phone} onChange={setPhone} type="tel" error={infoErrors.phone} placeholder="+63 917 123 4567" hint="Used to contact you about your orders"/>)}
 

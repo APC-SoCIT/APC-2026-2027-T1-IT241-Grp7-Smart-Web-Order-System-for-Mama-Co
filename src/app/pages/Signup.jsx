@@ -1,22 +1,20 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { usePrivacy } from '../context/PrivacyContext';
 import { toast } from 'sonner';
 import { UserPlus } from 'lucide-react';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 export default function Signup() {
-    const [name, setName] = useState('');
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const navigate = useNavigate();
     const { signup } = useAuth();
-    const { hasConsented, setShowConsentModal } = usePrivacy();
-    
     const [handleSubmit, loading] = useSubmitLock(async (e) => {
-        
-        if (!name || !email || !password || !confirmPassword) {
+
+        if (!firstName.trim() || !lastName.trim() || !email || !password || !confirmPassword) {
             toast.error('Please fill in all fields');
             return;
         }
@@ -29,13 +27,11 @@ export default function Signup() {
             return;
         }
         
-        const result = await signup({ name, email, password });
-        
-        if (result.success) {
-            navigate('/');
-            if (!hasConsented) {
-                setTimeout(() => setShowConsentModal(true), 500);
-            }
+        const result = await signup({ firstName, lastName, email, password });
+
+        // The account is created on the verification page, after the emailed code is entered.
+        if (result.needsVerification) {
+            navigate(`/verify-email?${new URLSearchParams({ email: result.email })}`);
         }
     });
     
@@ -53,11 +49,19 @@ export default function Signup() {
 
         <form className="mt-8 space-y-6 bg-white p-8 rounded-lg shadow-md" onSubmit={handleSubmit}>
           <div className="space-y-4">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium mb-2">
-                Full Name
-              </label>
-              <input id="name" name="name" type="text" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#D4A843] focus:border-transparent outline-none" placeholder="John Doe"/>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="first-name" className="block text-sm font-medium mb-2">
+                  First Name
+                </label>
+                <input id="first-name" name="first-name" type="text" autoComplete="given-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#D4A843] focus:border-transparent outline-none" placeholder="John"/>
+              </div>
+              <div>
+                <label htmlFor="last-name" className="block text-sm font-medium mb-2">
+                  Last Name
+                </label>
+                <input id="last-name" name="last-name" type="text" autoComplete="family-name" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#D4A843] focus:border-transparent outline-none" placeholder="Doe"/>
+              </div>
             </div>
 
             <div>

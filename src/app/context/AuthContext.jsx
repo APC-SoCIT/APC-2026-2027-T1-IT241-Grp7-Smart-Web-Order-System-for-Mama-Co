@@ -28,6 +28,52 @@ function saveLocalCustomer(customer) {
 // ilike treats "_" and "%" as wildcards; escape them so e.g. john_doe@x.com only matches itself
 const escapeLike = (v) => String(v).replace(/[\\%_]/g, '\\$&');
 
+// Splits an old single "name" into first/last (last word = last name).
+export function splitName(full) {
+    const parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length <= 1) return { firstName: parts[0] || '', lastName: '' };
+    return { firstName: parts.slice(0, -1).join(' '), lastName: parts[parts.length - 1] };
+}
+
+// ── Email verification state ────────────────────────────────────────────────
+// While a customer is entering their emailed code, we remember what to do once
+// it's verified: create the account (signup) or finish logging in (login).
+const PENDING_VERIFICATION_KEY = 'mama-co-pending-verification';
+
+export function getPendingVerification() {
+    try {
+        return JSON.parse(sessionStorage.getItem(PENDING_VERIFICATION_KEY) || 'null');
+    } catch {
+        return null;
+    }
+}
+const setPendingVerification = (v) => sessionStorage.setItem(PENDING_VERIFICATION_KEY, JSON.stringify(v));
+const clearPendingVerification = () => sessionStorage.removeItem(PENDING_VERIFICATION_KEY);
+
+async function postJson(url, body) {
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, data };
+    } catch {
+        return { ok: false, data: { error: 'Could not reach the server. Please check your connection.' } };
+    }
+}
+
+// Accounts with these ids only exist in this browser, not in Supabase.
+const isLocalOnlyId = (id) => !id || String(id).startsWith('cust-') || String(id).startsWith('CUST-');
+
+// PostgREST error when a column doesn't exist yet (the SQL migration hasn't been run).
+const isMissingColumnError = (error) =>
+    error?.code === 'PGRST204' ||
+    (/column/i.test(error?.message || '') && /schema cache|does not exist/i.test(error?.message || ''));
+const NEW_CUSTOMER_COLUMNS = ['first_name', 'last_name', 'email_verified'];
+const withoutNewColumns = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !NEW_CUSTOMER_COLUMNS.includes(k)));
+
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => {
         // Load user from localStorage on initialization for session persistence
@@ -114,6 +160,9 @@ export function AuthProvider({ children }) {
 
                 if (customerData) {
                     const userData = { ...customerData, role: customerData.role || 'customer' };
+                    if (customerData.email_verified === false) {
+                        return startLoginVerification(userData);
+                    }
                     setUser(userData);
                     saveLocalCustomer(userData);
                     return { success: true, user: userData, role: userData.role };
@@ -145,6 +194,9 @@ export function AuthProvider({ children }) {
         const localCust = localCustomers.find(c => c.email.toLowerCase() === cleanEmail && c.password === pwd);
         if (localCust) {
             const userData = { ...localCust, role: localCust.role || 'customer' };
+            if (localCust.email_verified === false) {
+                return startLoginVerification(userData);
+            }
             setUser(userData);
             return { success: true, user: userData, role: userData.role };
         }
@@ -165,56 +217,87 @@ export function AuthProvider({ children }) {
         return { success: false };
     };
 
-    const signup = async (userData) => {
-        const cleanEmail = userData.email.trim().toLowerCase();
+    // ── Email verification ────────────────────────────────────────────────────
+    // Sends a 6-digit code to `email` and remembers what to do once it's verified.
+    const requestVerification = async (email, pending) => {
+        const { ok, data } = await postJson('/api/send-code', { email });
+        if (!ok || !data.token) {
+            toast.error(data.error || 'Could not send the verification code. Please try again.');
+            return { success: false };
+        }
+        setPendingVerification({ email, token: data.token, pending });
+        if (data.devCode) {
+            // Only happens in local development when no email account is configured.
+            toast.info(`Dev mode (no email set up): your code is ${data.devCode}`, { duration: 30000 });
+        } else {
+            toast.success(`We sent a 6-digit code to ${email}`);
+        }
+        return { success: true };
+    };
 
-        const newCustomerObj = {
-            id: `CUST-${Date.now().toString().slice(-6)}`,
-            name: userData.name,
-            email: cleanEmail,
-            password: userData.password,
-            phone: userData.phone || '',
-            address: userData.address || '',
+    // Customer found at login but hasn't verified their email yet.
+    const startLoginVerification = async (userData) => {
+        const email = String(userData.email || '').trim().toLowerCase();
+        const res = await requestVerification(email, { type: 'login', user: userData });
+        return { success: false, needsVerification: res.success, email };
+    };
+
+    const resendVerification = async (email) => {
+        const current = getPendingVerification();
+        if (!current || current.email !== email) {
+            toast.error('Your verification session expired. Please start again.');
+            return { success: false };
+        }
+        return requestVerification(email, current.pending);
+    };
+
+    // Creates the customer record once their email is verified.
+    const createCustomer = async (data) => {
+        const record = {
+            name: data.name,
+            first_name: data.firstName,
+            last_name: data.lastName,
+            email: data.email,
+            password: data.password,
+            phone: data.phone || '',
+            address: data.address || '',
             role: 'customer',
-            created_at: new Date().toISOString()
+            email_verified: true,
         };
 
-        // Try pushing to Supabase
         if (supabase) {
             try {
-                // Check if already in Supabase
-                const { data: existingUser } = await supabase
+                let { data: newCustomer, error } = await supabase
                     .from('customers')
-                    .select('email')
-                    .ilike('email', escapeLike(cleanEmail))
-                    .maybeSingle();
-
-                if (existingUser) {
-                    toast.error('An account with this email already exists in the database.');
-                    return { success: false };
-                }
-
-                const { data: newCustomer, error } = await supabase
-                    .from('customers')
-                    .insert([{
-                        name: userData.name,
-                        email: cleanEmail,
-                        password: userData.password,
-                        phone: userData.phone || '',
-                        address: userData.address || '',
-                        role: 'customer'
-                    }])
+                    .insert([record])
                     .select()
                     .maybeSingle();
 
+                // The first/last name + email_verified columns haven't been added yet: save without them.
+                if (error && isMissingColumnError(error)) {
+                    console.warn('customers table is missing the new columns; run supabase/migrations/email_verification_and_names.sql');
+                    ({ data: newCustomer, error } = await supabase
+                        .from('customers')
+                        .insert([withoutNewColumns(record)])
+                        .select()
+                        .maybeSingle());
+                }
+
                 if (!error && newCustomer) {
-                    const u = { ...newCustomer, role: 'customer' };
+                    const u = {
+                        ...newCustomer,
+                        first_name: newCustomer.first_name ?? data.firstName,
+                        last_name: newCustomer.last_name ?? data.lastName,
+                        email_verified: true,
+                        role: 'customer',
+                    };
                     setUser(u);
                     saveLocalCustomer(u);
-                    toast.success("Account created successfully in database!");
-                    return { success: true, user: u };
-                } else if (error) {
-                    console.error("Supabase customer insert error:", error);
+                    toast.success('Email verified, and your account has been created!');
+                    return { success: true, user: u, role: 'customer' };
+                }
+                if (error) {
+                    console.error('Supabase customer insert error:', error);
                     if (error.code === '23505') {
                         toast.error('An account with this email already exists.');
                     } else {
@@ -223,28 +306,105 @@ export function AuthProvider({ children }) {
                     return { success: false };
                 }
             } catch (error) {
-                console.error("Supabase signup sync error:", error);
+                console.error('Supabase signup sync error:', error);
                 toast.error(`Database error: ${error.message || 'Connection failed'}`);
                 return { success: false };
             }
         }
 
         // Offline / local fallback only when supabase client is not configured
-        if (getLocalCustomers().some(c => c.email.toLowerCase() === cleanEmail)) {
-            toast.error('An account with this email already exists.');
-            return { success: false };
-        }
+        const newCustomerObj = {
+            ...record,
+            id: `CUST-${Date.now().toString().slice(-6)}`,
+            created_at: new Date().toISOString(),
+        };
         saveLocalCustomer(newCustomerObj);
-        
         try {
             const pwdMap = JSON.parse(localStorage.getItem('mama-co-user-passwords') || '{}');
-            pwdMap[cleanEmail] = userData.password;
+            pwdMap[data.email] = data.password;
             localStorage.setItem('mama-co-user-passwords', JSON.stringify(pwdMap));
         } catch {}
 
         setUser(newCustomerObj);
-        toast.success("Account created successfully!");
-        return { success: true, user: newCustomerObj };
+        toast.success('Email verified, and your account has been created!');
+        return { success: true, user: newCustomerObj, role: 'customer' };
+    };
+
+    // Checks the code the customer typed, then finishes their signup or login.
+    const verifyEmail = async (email, code) => {
+        const current = getPendingVerification();
+        if (!current || current.email !== email) {
+            toast.error('Your verification session expired. Please start again.');
+            return { success: false, expired: true };
+        }
+
+        const { ok, data } = await postJson('/api/verify-code', { email, code, token: current.token });
+        if (!ok || !data.ok) {
+            toast.error(data.error || 'Incorrect code. Please try again.');
+            return { success: false };
+        }
+
+        if (current.pending?.type === 'signup') {
+            const res = await createCustomer(current.pending.data);
+            if (res.success) clearPendingVerification();
+            return res;
+        }
+
+        // Login: mark the account verified so they aren't asked again.
+        const u = { ...current.pending.user, email_verified: true };
+        if (supabase && !isLocalOnlyId(u.id)) {
+            const { error } = await supabase.from('customers').update({ email_verified: true }).eq('id', u.id);
+            if (error) console.warn('Could not mark email as verified:', error);
+        }
+        saveLocalCustomer(u);
+        setUser(u);
+        clearPendingVerification();
+        toast.success('Email verified!');
+        return { success: true, user: u, role: u.role || 'customer' };
+    };
+
+    // Step 1 of signup: check the email is free, then email a code.
+    // The account itself is only created in verifyEmail() once the code is correct.
+    const signup = async (userData) => {
+        const cleanEmail = String(userData.email || '').trim().toLowerCase();
+        const firstName = String(userData.firstName || '').trim();
+        const lastName = String(userData.lastName || '').trim();
+
+        if (supabase) {
+            try {
+                const { data: existingUser, error } = await supabase
+                    .from('customers')
+                    .select('email')
+                    .ilike('email', escapeLike(cleanEmail))
+                    .maybeSingle();
+                if (error) throw error;
+                if (existingUser) {
+                    toast.error('An account with this email already exists. Please sign in instead.');
+                    return { success: false };
+                }
+            } catch (error) {
+                console.error('Supabase signup check error:', error);
+                toast.error(`Database error: ${error.message || 'Connection failed'}`);
+                return { success: false };
+            }
+        } else if (getLocalCustomers().some(c => c.email.toLowerCase() === cleanEmail)) {
+            toast.error('An account with this email already exists. Please sign in instead.');
+            return { success: false };
+        }
+
+        const res = await requestVerification(cleanEmail, {
+            type: 'signup',
+            data: {
+                firstName,
+                lastName,
+                name: `${firstName} ${lastName}`.trim(),
+                email: cleanEmail,
+                password: userData.password,
+                phone: userData.phone || '',
+                address: userData.address || '',
+            },
+        });
+        return { success: false, needsVerification: res.success, email: cleanEmail };
     };
 
     const logout = () => {
@@ -259,12 +419,20 @@ export function AuthProvider({ children }) {
         setUser(updatedUser);
         saveLocalCustomer(updatedUser);
 
-        if (supabase && user.id && !user.id.startsWith('cust-') && !user.id.startsWith('CUST-')) {
+        if (supabase && !isLocalOnlyId(user.id)) {
             try {
-                await supabase
+                let { error } = await supabase
                     .from('customers')
                     .update(updates)
                     .eq('id', user.id);
+                // Columns from the migration not added yet: still save the rest (e.g. the combined name).
+                if (error && isMissingColumnError(error)) {
+                    const rest = withoutNewColumns(updates);
+                    if (Object.keys(rest).length) {
+                        ({ error } = await supabase.from('customers').update(rest).eq('id', user.id));
+                    }
+                }
+                if (error) console.warn("Supabase update error:", error);
             } catch (error) {
                 console.warn("Supabase update error:", error);
             }
@@ -280,6 +448,8 @@ export function AuthProvider({ children }) {
             isStaff: user?.role === 'staff' || user?.email?.toLowerCase().includes('staff'),
             login,
             signup,
+            verifyEmail,
+            resendVerification,
             logout,
             updateUser,
         }}>

@@ -35,6 +35,10 @@ export default function Login() {
         }
         return withLock(async () => {
             const result = await login(email, password);
+            if (result.needsVerification) {
+                navigate(`/verify-email?${new URLSearchParams({ email: result.email })}`);
+                return;
+            }
             if (result.success) {
                 toast.success('Welcome back!');
                 const userRole = result.role || (result.user && result.user.role);
