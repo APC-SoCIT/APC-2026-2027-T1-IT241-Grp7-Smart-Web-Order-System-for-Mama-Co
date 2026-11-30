@@ -50,6 +50,13 @@ const cakeToppers = [
 ];
 // 'keep-original' and 'none' are single choices; every other topper can be combined, each with a quantity.
 const SINGLE_TOPPERS = ['keep-original', 'none'];
+
+// Where the Cake Text goes on the cake's top surface.
+const TEXT_POSITIONS = [
+  { id: 'top', label: 'Top' },
+  { id: 'center', label: 'Center' },
+  { id: 'bottom', label: 'Bottom' },
+];
 const MAX_TOPPER_QTY = 20;
 
 // e.g. "Keep Original", "None", or "Candles ×5, Flowers ×3, Butterfly wings ×2"
@@ -215,6 +222,7 @@ export default function Design() {
 
   const [customization, setCustomization] = useState({
     text: '',
+    textPosition: 'center', // 'top' | 'center' | 'bottom' on the cake's top surface
     sizeId: 'medium',
     flavor: 'Same as Photo',
     frosting: 'Same as Photo',
@@ -391,6 +399,7 @@ export default function Design() {
         colorName,
         topper: topperValue,
         cakeText: customization.text,
+        cakeTextPosition: customization.textPosition,
         detailEdits: detailEdits.map((d) => ({ label: d.label, edit: d.edit })),
         instructions: customization.decorations,
       };
@@ -450,7 +459,10 @@ export default function Design() {
       detailEdits.length > 0
         ? `Detail edits: ${detailEdits.map((d) => `${d.label} (${d.edit})`).join('; ')}`
         : '';
-    const combinedDecorations = [customization.decorations.trim(), detailSummary]
+    const textPositionNote = customization.text.trim()
+      ? `Cake text position: ${TEXT_POSITIONS.find((p) => p.id === customization.textPosition)?.label || 'Center'}`
+      : '';
+    const combinedDecorations = [customization.decorations.trim(), textPositionNote, detailSummary]
       .filter(Boolean)
       .join(' | ');
 
@@ -886,6 +898,31 @@ export default function Design() {
                     placeholder="e.g. Happy Birthday!"
                     className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#D4A843] focus:border-transparent outline-none"
                   />
+                  {customization.text.trim() !== '' && (
+                    <div className="mt-3">
+                      <span className="block mb-1.5 text-xs font-medium text-gray-700">Text Position on the cake top</span>
+                      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Cake text position">
+                        {TEXT_POSITIONS.map((pos) => (
+                          <button
+                            key={pos.id}
+                            type="button"
+                            aria-pressed={customization.textPosition === pos.id}
+                            onClick={() => setCustomization({ ...customization, textPosition: pos.id })}
+                            className={`p-2 rounded-lg border-2 text-center transition-all ${
+                              customization.textPosition === pos.id
+                                ? 'border-[#D4A843] bg-amber-50'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                          >
+                            <span className="mx-auto mb-1 flex h-7 w-10 flex-col rounded-full border border-gray-300 bg-white px-1.5 py-1">
+                              <span className={`h-1 w-full rounded-full bg-[#2C5F4F] ${pos.id === 'top' ? 'mt-0' : pos.id === 'center' ? 'my-auto' : 'mt-auto'}`} />
+                            </span>
+                            <span className="block text-sm font-medium">{pos.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Cake Size */}

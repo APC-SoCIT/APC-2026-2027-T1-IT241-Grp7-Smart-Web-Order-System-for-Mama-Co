@@ -35,6 +35,7 @@ export interface GenerateRequestBody {
   colorName?: string | null;
   topper?: string | null;
   cakeText?: string;
+  cakeTextPosition?: 'top' | 'center' | 'bottom';
   detailEdits?: Array<{ label: string; edit: string }>;
   instructions?: string;
 }
@@ -423,8 +424,14 @@ export async function generateCakePayload(
     );
   }
   if (typeof body.cakeText === 'string' && body.cakeText.trim() !== '') {
+    const where =
+      body.cakeTextPosition === 'top'
+        ? 'positioned near the back (upper) edge of the top surface, not in the middle'
+        : body.cakeTextPosition === 'bottom'
+          ? 'positioned near the front (lower) edge of the top surface, not in the middle'
+          : 'centered in the middle of the top surface';
     requestedChanges.push(
-      `Pipe neat icing lettering reading "${body.cakeText.trim().slice(0, 80)}" directly onto the top of the cake`
+      `Pipe neat icing lettering reading "${body.cakeText.trim().slice(0, 80)}" on the top surface of the cake, ${where}`
     );
   }
   if (Array.isArray(body.detailEdits) && body.detailEdits.length > 0) {
