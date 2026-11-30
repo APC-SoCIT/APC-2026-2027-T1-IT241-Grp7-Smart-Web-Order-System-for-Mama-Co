@@ -123,10 +123,10 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
 // Fast, reliable model first; the bigger one is a fallback (it often answers 503 "high demand").
 const GEMINI_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
 
-// Cloudflare Workers AI image-editing models, in order. (flux-2-klein-4b hangs, so it is not used.)
+// Cloudflare Workers AI image-editing model. Only one: an aborted request is still billed, so a
+// short timeout + fallback model could charge 2-3 images for one click. (flux-2-klein-4b hangs.)
 const CF_IMAGE_MODELS: Array<{ model: string; timeoutMs: number }> = [
-  { model: '@cf/black-forest-labs/flux-2-dev', timeoutMs: 30_000 },
-  { model: '@cf/black-forest-labs/flux-2-klein-9b', timeoutMs: 20_000 },
+  { model: '@cf/black-forest-labs/flux-2-dev', timeoutMs: 50_000 },
 ];
 // Whole generate request (Gemini prompt + image) must finish before Vercel's 60 s limit.
 const TOTAL_BUDGET_MS = 55_000;
@@ -358,13 +358,15 @@ export async function generateCakePayload(
   const geminiKey = readSecret('GEMINI_API_KEY') || readSecret('API_KEY');
   const cfAccountId = readSecret('CLOUDFLARE_ACCOUNT_ID');
   const cfToken = readSecret('CLOUDFLARE_API_TOKEN');
+  const pollinationsKey = readSecret('POLLINATIONS_API_KEY');
+  const hfToken = readSecret('HF_TOKEN');
 
-  if (!cfAccountId || !cfToken) {
+  if (!hfToken && !pollinationsKey && (!cfAccountId || !cfToken)) {
     return {
       status: 500,
       data: {
         error:
-          'Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN in Settings > Secrets or Vercel Environment Variables.',
+          'Missing HF_TOKEN, POLLINATIONS_API_KEY or CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN in .env / Vercel Environment Variables.',
       },
     };
   }
@@ -469,24 +471,28 @@ export async function generateCakePayload(
   const outH = clampDimension(body.outputHeight, 768);
 
   // First try: normal prompt. If the topper count is wrong, retry with a correction (time permitting).
-  let best: { image: string; prompt: string; check: CountCheck | null; misses: number } | null = null;
+  let best: { image: string; prompt: string; check: CountCheck | null; misses: number; provider: string } | null = null;
   let lastError = '';
   let prompt = editPrompt;
-  // At most one retry: every image uses up part of the free daily Cloudflare allowance.
+  // At most one retry: every image uses up part of the AI credit.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-    if (attempt > 0 && remaining < 20_000) break; // keep enough time for one image + one check
-    const result = await runImageModels(cfAccountId, cfToken, prompt, imageBlob, outW, outH, startedAt);
+    // Retry only if the first image was quick (so a second one surely fits and is not cut off & wasted).
+    if (attempt > 0 && Date.now() - startedAt > 25_000) break;
+    const result = await runPreviewImage(
+      { hfToken, pollinationsKey, cfAccountId, cfToken },
+      prompt, cleanBase64, safeMime, imageBlob, outW, outH, startedAt
+    );
     if ('error' in result) {
       lastError = result.error;
       break;
     }
-    const check = geminiKey && countable.length
+    // skip the count check if the image was slow (Vercel stops the function at 60 s)
+    const check = geminiKey && countable.length && Date.now() - startedAt < 45_000
       ? await checkToppersInImage(geminiKey, result.image, countable)
       : null;
     // total count error, e.g. asked 4 candles, got 5 -> 1
     const misses = check ? check.items.reduce((s, i) => s + (i.found === null ? 0 : Math.abs(i.found - i.qty)), 0) : 0;
-    if (!best || misses < best.misses) best = { image: result.image, prompt, check, misses };
+    if (!best || misses < best.misses) best = { image: result.image, prompt, check, misses, provider: result.provider };
     if (!check || misses === 0) break;
     const fixes = check.items
       .filter((i) => i.found !== null && i.found !== i.qty)
@@ -508,8 +514,139 @@ export async function generateCakePayload(
       generatedImage: best.image,
       promptUsed: best.prompt,
       toppersCheck: best.check?.items || null,
+      provider: best.provider,
     },
   };
+}
+
+// ── Preview image providers: Pollinations (kontext) first, Cloudflare as backup ──────────
+
+const LIMIT_MESSAGE =
+  "The AI cake preview has reached today's free limit. Please try again tomorrow — you can still submit your design for review without a preview.";
+const POLLINATIONS_URL = 'https://gen.pollinations.ai/v1/images/edits';
+let pollinationsOutUntil = 0; // after an "out of credit" answer, skip Pollinations for a while
+
+let hfOutUntil = 0; // after "out of credits" from Hugging Face, skip it for a while
+
+// Hugging Face Inference Providers: FLUX.1 Kontext (dev) photo edit via fal-ai.
+async function runHuggingFaceImage(
+  token: string, prompt: string, imageBlob: Blob, startedAt: number
+): Promise<{ image: string } | { error: string; quota?: boolean }> {
+  try {
+    const { InferenceClient } = await import('@huggingface/inference');
+    const client = new InferenceClient(token);
+    const ms = Math.max(5_000, Math.min(45_000, TOTAL_BUDGET_MS - (Date.now() - startedAt) - 8_000));
+    const out = await withTimeout(
+      client.imageToImage({
+        provider: 'fal-ai',
+        model: 'black-forest-labs/FLUX.1-Kontext-dev',
+        inputs: imageBlob,
+        parameters: { prompt },
+      }),
+      ms,
+      'Hugging Face image edit'
+    );
+    const buf = Buffer.from(await out.arrayBuffer());
+    if (!buf.length) return { error: 'Hugging Face returned an empty image.' };
+    return { image: `data:${out.type || 'image/jpeg'};base64,${buf.toString('base64')}` };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn('Hugging Face image edit failed:', msg.slice(0, 300));
+    // 402 / "exceeded your monthly included credits" = free credits used up
+    if (/402|credits|pre-paid|payment required|exceeded/i.test(msg)) return { error: LIMIT_MESSAGE, quota: true };
+    if (/timed out/i.test(msg)) return { error: 'The cake image AI is busy right now. Please try again in a moment.' };
+    return { error: `Hugging Face: ${msg.slice(0, 200)}` };
+  }
+}
+
+async function runPreviewImage(
+  keys: { hfToken: string; pollinationsKey: string; cfAccountId: string; cfToken: string },
+  prompt: string, base64: string, mime: string, imageBlob: Blob, outW: number, outH: number, startedAt: number
+): Promise<{ image: string; provider: string } | { error: string }> {
+  let firstError = '';
+  if (keys.hfToken && Date.now() > hfOutUntil) {
+    const res = await runHuggingFaceImage(keys.hfToken, prompt, imageBlob, startedAt);
+    if ('image' in res) return { image: res.image, provider: 'huggingface' };
+    firstError = res.error;
+    if (res.quota) hfOutUntil = Date.now() + 10 * 60_000;
+  }
+  if (keys.pollinationsKey && Date.now() > pollinationsOutUntil && TOTAL_BUDGET_MS - (Date.now() - startedAt) > 10_000) {
+    const res = await runPollinationsImage(keys.pollinationsKey, prompt, base64, mime, outW, outH, startedAt);
+    if ('image' in res) return { image: res.image, provider: 'pollinations' };
+    if (!firstError || firstError === LIMIT_MESSAGE) firstError = res.error; // keep a more useful earlier error
+    if (res.quota) pollinationsOutUntil = Date.now() + 10 * 60_000;
+    console.warn('Pollinations failed, trying Cloudflare:', res.error);
+  }
+  if (keys.cfAccountId && keys.cfToken && TOTAL_BUDGET_MS - (Date.now() - startedAt) > 10_000) {
+    const res = await runImageModels(keys.cfAccountId, keys.cfToken, prompt, imageBlob, outW, outH, startedAt);
+    if ('image' in res) return { image: res.image, provider: 'cloudflare' };
+    // A temporary Pollinations error is more useful than Cloudflare's "out of credit" (which locks the button).
+    if (firstError && firstError !== LIMIT_MESSAGE) return { error: firstError };
+    return { error: res.error };
+  }
+  return { error: firstError || LIMIT_MESSAGE };
+}
+
+// Pollinations "kontext" (FLUX.1 Kontext Pro) image edit, OpenAI-style /v1/images/edits.
+async function runPollinationsImage(
+  key: string, prompt: string, base64: string, mime: string, outW: number, outH: number, startedAt: number
+): Promise<{ image: string } | { error: string; quota?: boolean }> {
+  const size = `${outW}x${outH}`;
+  const timeout = () => AbortSignal.timeout(Math.max(5_000, Math.min(45_000, TOTAL_BUDGET_MS - (Date.now() - startedAt) - 8_000)));
+  const attempts: Array<() => RequestInit> = [
+    // 1) multipart form with the photo as a file (OpenAI format)
+    () => {
+      const form = new FormData();
+      form.append('model', 'kontext');
+      form.append('prompt', prompt);
+      form.append('image', new Blob([Buffer.from(base64, 'base64')], { type: mime }), 'cake.jpg');
+      form.append('size', size);
+      form.append('response_format', 'b64_json');
+      return { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form, signal: timeout() };
+    },
+    // 2) JSON with the photo as a data URI
+    () => ({
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'kontext', prompt, image: `data:${mime};base64,${base64}`, size, response_format: 'b64_json' }),
+      signal: timeout(),
+    }),
+  ];
+  let lastError = '';
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      const res = await fetch(POLLINATIONS_URL, attempts[i]());
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.startsWith('image/')) {
+        return { image: `data:${contentType.split(';')[0]};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}` };
+      }
+      const text = await res.text();
+      if (res.ok) {
+        const json = JSON.parse(text || '{}') as { data?: Array<{ b64_json?: string; url?: string }> };
+        const item = json.data?.[0];
+        if (item?.b64_json) return { image: `data:image/jpeg;base64,${item.b64_json}` };
+        if (item?.url) {
+          const img = await fetch(item.url, { signal: AbortSignal.timeout(15_000) });
+          const ct = (img.headers.get('content-type') || 'image/jpeg').split(';')[0];
+          return { image: `data:${ct};base64,${Buffer.from(await img.arrayBuffer()).toString('base64')}` };
+        }
+        lastError = 'Pollinations returned no image.';
+        continue;
+      }
+      lastError = `Pollinations (${res.status}): ${text.slice(0, 300)}`;
+      // 402 INSUFFICIENT_BALANCE = no paid balance on the Pollinations account
+      const quota = res.status === 402 || /INSUFFICIENT_BALANCE/.test(text);
+      if (quota) console.warn('Pollinations: no balance —', text.slice(0, 200));
+      if (quota) return { error: LIMIT_MESSAGE, quota: true };
+      if (res.status === 401 || res.status === 403) return { error: lastError };
+      // 400/415/422: this request format was not accepted -> try the next format
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      lastError = timedOut ? 'The cake image AI is busy right now. Please try again in a moment.' : `Pollinations: ${err instanceof Error ? err.message : String(err)}`;
+      if (timedOut) break;
+    }
+  }
+  return { error: lastError || 'The cake image AI is busy right now. Please try again in a moment.' };
 }
 
 // ── Toppers: parsing, prompt wording, counting ─────────────────────────────────────────

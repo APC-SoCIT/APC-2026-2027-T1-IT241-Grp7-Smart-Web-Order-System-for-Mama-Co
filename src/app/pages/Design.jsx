@@ -143,10 +143,11 @@ function prepareImageForAI(file) {
           dataUrl = canvas.toDataURL('image/jpeg', 0.72);
         }
 
-        const aiBase = 768;
+        // 512px previews: about half the AI cost of 768px and still sharp on screen.
+        const aiBase = 512;
         const aspect = targetW / targetH;
-        const outputWidth = aspect >= 1 ? aiBase : snapToStep(aiBase * aspect);
-        const outputHeight = aspect >= 1 ? snapToStep(aiBase / aspect) : aiBase;
+        const outputWidth = aspect >= 1 ? aiBase : snapToStep(aiBase * aspect, 16, 256, 1024);
+        const outputHeight = aspect >= 1 ? snapToStep(aiBase / aspect, 16, 256, 1024) : aiBase;
 
         // Smaller copy just for the AI scan (finding cake areas): much faster, same result.
         const scanScale = Math.min(1, 640 / Math.max(targetW, targetH));
@@ -210,6 +211,7 @@ export default function Design() {
   });
   const [generatedImage, setGeneratedImage] = useState('');
   const [countWarning, setCountWarning] = useState('');
+  const [aiLimitReached, setAiLimitReached] = useState(false);
   const [previewMode, setPreviewMode] = useState('original');
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -435,7 +437,10 @@ export default function Design() {
       );
     } catch (err) {
       console.error('Cake generation failed:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to generate custom cake.');
+      const message = err instanceof Error ? err.message : 'Failed to generate custom cake.';
+      // Daily AI allowance used up: stop further tries this session (each try would fail anyway).
+      if (/free limit/i.test(message)) setAiLimitReached(true);
+      toast.error(message);
     } finally {
       setIsGenerating(false);
     }
@@ -730,13 +735,18 @@ export default function Design() {
                   <button
                     type="button"
                     onClick={generateCake}
-                    disabled={!originalImage || isGenerating || isAnalyzing}
+                    disabled={!originalImage || isGenerating || isAnalyzing || aiLimitReached}
                     className="flex-1 min-w-[160px] flex items-center justify-center gap-2 bg-[#D4A843] hover:bg-[#B8923A] disabled:bg-gray-300 disabled:cursor-not-allowed text-white py-2.5 px-4 rounded-lg transition-colors font-semibold text-sm whitespace-nowrap"
                   >
                     <RefreshCw className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
                     <span>{isGenerating ? 'Generating…' : 'Generate with AI'}</span>
                   </button>
                 </div>
+                {aiLimitReached && (
+                  <p className="-mt-3 mb-5 text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                    AI preview is unavailable for today. You can still finish your choices and submit your design for review.
+                  </p>
+                )}
 
                 {/* Scanned Cake Details & Targeted Edits */}
                 {analysis && (
