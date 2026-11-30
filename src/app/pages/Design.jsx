@@ -50,7 +50,7 @@ const cakeToppers = [
 ];
 // 'keep-original' and 'none' are single choices; every other topper can be combined, each with a quantity.
 const SINGLE_TOPPERS = ['keep-original', 'none'];
-const MAX_TOPPER_QTY = 50;
+const MAX_TOPPER_QTY = 20;
 
 // e.g. "Keep Original", "None", or "Candles ×5, Flowers ×3, Butterfly wings ×2"
 function topperSummary(c) {
@@ -202,6 +202,7 @@ export default function Design() {
     outputHeight: 768,
   });
   const [generatedImage, setGeneratedImage] = useState('');
+  const [countWarning, setCountWarning] = useState('');
   const [previewMode, setPreviewMode] = useState('original');
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -410,7 +411,19 @@ export default function Design() {
       setGeneratedImage(data.generatedImage);
       setPreviewMode('edited');
       setSubmitted(false);
-      toast.success('Your custom cake design is ready!');
+      // The server counts the toppers in the AI image (e.g. asked 4 candles -> found 4).
+      const checks = Array.isArray(data.toppersCheck) ? data.toppersCheck.filter((c) => c.found !== null) : [];
+      const wrong = checks.filter((c) => c.found !== c.qty);
+      setCountWarning(
+        wrong.length
+          ? `The AI preview shows ${wrong.map((c) => `${c.found} ${c.noun} instead of ${c.qty}`).join(', ')}. Press "Generate with AI" again for another try. Your order will still have ${wrong.map((c) => `${c.qty} ${c.noun}`).join(', ')}.`
+          : ''
+      );
+      toast.success(
+        checks.length && !wrong.length
+          ? `Your custom cake design is ready! ✓ ${checks.map((c) => `${c.qty} ${c.noun}`).join(', ')}`
+          : 'Your custom cake design is ready!'
+      );
     } catch (err) {
       console.error('Cake generation failed:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to generate custom cake.');
@@ -668,6 +681,12 @@ export default function Design() {
                     </div>
                   )}
                 </div>
+
+                {countWarning && previewMode === 'edited' && generatedImage && (
+                  <p role="status" className="mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    {countWarning}
+                  </p>
+                )}
 
                 {/* Preview Action Row */}
                 <div className="flex flex-wrap gap-2 mb-5">

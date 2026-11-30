@@ -111,7 +111,6 @@ function getGeminiClient(apiKey: string, vertexai = false): GoogleGenAI {
 }
 
 // Gemini rejects request deadlines under 10 s, so per-call time limits are enforced here instead.
-const GEMINI_CALL_MS = 10_000;
 function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -413,11 +412,14 @@ export async function generateCakePayload(
       `Adjust proportions slightly for a ${String(body.size).slice(0, 40)} cake`
     );
   }
-  if (body.topper && body.topper !== 'Keep Original') {
+  // Toppers arrive as "Candles ×4, Flowers ×3". Image models are bad at counting, so every
+  // countable topper gets an explicit "exactly N" rule that is also re-checked after generation.
+  const toppers = parseToppers(body.topper);
+  if (body.topper === 'None') {
+    requestedChanges.push('Remove the top cake topper/candles cleanly');
+  } else if (toppers.length > 0) {
     requestedChanges.push(
-      body.topper === 'None'
-        ? 'Remove the top cake topper/candles cleanly'
-        : `Change or add the cake topper to ${String(body.topper).slice(0, 200)}`
+      `Toppers on the cake: ${toppers.map(topperPhrase).join('; ')}. Remove any other candles or toppers from the original photo`
     );
   }
   if (typeof body.cakeText === 'string' && body.cakeText.trim() !== '') {
@@ -445,158 +447,187 @@ export async function generateCakePayload(
 
   let editPrompt = `Keep the exact cake, plate, background, lighting, and camera angle from the reference photo, and only edit the following: ${changesList}. Do not invent a different cake or background.`;
 
-  if (geminiKey) {
-    const promptBuilder = `
-Look closely at the attached reference cake photo.
-Write a single concise image-editing prompt (under 110 words) for FLUX.2 (which receives this photo as input_image_0).
+  // The prompt goes straight to the image model: a Gemini rewrite added 1-15 s and sometimes changed the numbers.
 
-CRITICAL RULE: The output MUST look like the EXACT SAME photo and cake the user uploaded — same camera angle, same plate/stand, same table/background, same lighting, and keeping every untouched decoration identical.
-ONLY apply these requested edits:
-${(requestedChanges.length > 0 ? requestedChanges : [changesList]).map((c) => `- ${c}`).join('\n')}
-
-Start your prompt with: "Keep the exact cake, plate, background, lighting, and camera angle from the reference photo, and only edit..."
-Return ONLY the prompt text, no quotes or markdown.
-`.trim();
-
-    const promptAttempts: Array<{ vertexai: boolean; model: string }> = [
-      ...GEMINI_VISION_MODELS.map((model) => ({ vertexai: false, model })),
-      ...(geminiKey.startsWith('AQ.') ? [{ vertexai: true, model: 'gemini-2.5-flash' }] : []),
-    ];
-
-    for (const attempt of promptAttempts) {
-      // leave enough time for the image model; fall back to the plain prompt otherwise
-      if (Date.now() - startedAt > 15_000) break;
-      try {
-        const ai = getGeminiClient(geminiKey, attempt.vertexai);
-        const geminiRes = await withTimeout(ai.models.generateContent({
-          model: attempt.model,
-          contents: {
-            parts: [
-              { inlineData: { mimeType: safeMime, data: cleanBase64 } },
-              { text: promptBuilder },
-            ],
-          },
-        }), GEMINI_CALL_MS, `Prompt builder (${attempt.model})`);
-
-        if (geminiRes.text?.trim()) {
-          editPrompt = geminiRes.text.trim();
-          break;
-        }
-      } catch (geminiErr) {
-        console.warn(
-          `Gemini vision prompt builder (${attempt.model}, vertexai=${attempt.vertexai}) failed, trying fallback:`,
-          geminiErr
-        );
-      }
-    }
-  }
+  // Restate every count at the end of the prompt, where the image model weighs it most.
+  const countable = toppers.filter((t) => t.countable);
+  const countRules = countable.length
+    ? ` COUNT EXACTLY: ${countable.map((t) => `${t.qty} (${numberWord(t.qty)}) ${t.noun}`).join(', ')} — no more, no fewer; each one clearly separate and fully visible.`
+    : '';
+  editPrompt = `${editPrompt.replace(/\s+$/, '')}${countRules}`;
 
   const imageBuffer = Buffer.from(cleanBase64, 'base64');
   const imageBlob = new Blob([imageBuffer], { type: safeMime });
   const outW = clampDimension(body.outputWidth, 768);
   const outH = clampDimension(body.outputHeight, 768);
 
-  const buildForm = () => {
-    const formData = new FormData();
-    formData.append('prompt', editPrompt);
-    formData.append('input_image_0', imageBlob, 'cake.jpg');
-    formData.append('width', String(outW));
-    formData.append('height', String(outH));
-    return formData;
-  };
+  // First try: normal prompt. If the topper count is wrong, retry with a correction (time permitting).
+  let best: { image: string; prompt: string; check: CountCheck | null; misses: number } | null = null;
+  let lastError = '';
+  let prompt = editPrompt;
+  // At most one retry: every image uses up part of the free daily Cloudflare allowance.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (attempt > 0 && remaining < 20_000) break; // keep enough time for one image + one check
+    const result = await runImageModels(cfAccountId, cfToken, prompt, imageBlob, outW, outH, startedAt);
+    if ('error' in result) {
+      lastError = result.error;
+      break;
+    }
+    const check = geminiKey && countable.length
+      ? await checkToppersInImage(geminiKey, result.image, countable)
+      : null;
+    // total count error, e.g. asked 4 candles, got 5 -> 1
+    const misses = check ? check.items.reduce((s, i) => s + (i.found === null ? 0 : Math.abs(i.found - i.qty)), 0) : 0;
+    if (!best || misses < best.misses) best = { image: result.image, prompt, check, misses };
+    if (!check || misses === 0) break;
+    const fixes = check.items
+      .filter((i) => i.found !== null && i.found !== i.qty)
+      .map((i) => `there must be EXACTLY ${i.qty} (${numberWord(i.qty)}) ${i.noun}, not ${i.found}`)
+      .join('; ');
+    console.warn(`Topper count wrong (${fixes}); regenerating`);
+    prompt = `${editPrompt} IMPORTANT CORRECTION: ${fixes}. Count them carefully before finishing.`;
+  }
 
-  // Try each image model within the overall time budget (Vercel stops the function at 60 s).
-  let cfRes: Response | null = null;
-  let lastCfError = '';
+  if (!best) {
+    return {
+      status: 502,
+      data: { error: lastError || 'The cake image AI is busy right now. Please try again in a moment.' },
+    };
+  }
+  return {
+    status: 200,
+    data: {
+      generatedImage: best.image,
+      promptUsed: best.prompt,
+      toppersCheck: best.check?.items || null,
+    },
+  };
+}
+
+// ── Toppers: parsing, prompt wording, counting ─────────────────────────────────────────
+
+interface ParsedTopper { name: string; qty: number; noun: string; countable: boolean }
+interface CountCheck { items: Array<{ noun: string; qty: number; found: number | null }> }
+
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+function numberWord(n: number): string {
+  return NUMBER_WORDS[n] || String(n);
+}
+
+// Things you sprinkle/brush on are not counted one by one.
+const UNCOUNTABLE = /sprinkle|gold leaf|glitter|drizzle|dust/i;
+
+// "Candles ×4, Fondant Figurines ×2" -> [{ name: 'Candles', qty: 4, ... }, ...]
+export function parseToppers(raw: unknown): ParsedTopper[] {
+  const text = String(raw || '').trim();
+  if (!text || text === 'Keep Original' || text === 'None') return [];
+  return text.split(/,(?![^()]*\))/).map((part) => part.trim()).filter(Boolean).slice(0, 10).map((part) => {
+    const m = part.match(/^(.*?)\s*[×x]\s*(\d{1,3})$/i);
+    const name = (m ? m[1] : part).trim().slice(0, 60) || 'topper';
+    const qty = m ? Math.max(1, Math.min(50, parseInt(m[2], 10))) : 1;
+    const countable = !!m && !UNCOUNTABLE.test(name);
+    const lower = name.toLowerCase();
+    const singular = lower.replace(/ies$/, 'y').replace(/(?<!s)s$/, '');
+    const noun = qty === 1 ? (countable ? singular : lower) : lower.endsWith('s') ? lower : `${lower}s`;
+    return { name, qty, noun, countable };
+  });
+}
+
+// e.g. "exactly 4 (four) candles standing upright in one even ring on top of the cake:
+//       candle 1, candle 2, candle 3, candle 4 — no other candles anywhere"
+export function topperPhrase(t: ParsedTopper): string {
+  if (!t.countable) return `add ${t.name.toLowerCase()}`;
+  const one = t.noun.replace(/s$/, '');
+  const isCandle = /candle/i.test(t.name);
+  const where = t.qty === 1
+    ? (isCandle ? 'standing upright in the center of the top of the cake' : 'placed neatly on the cake')
+    : isCandle
+      ? 'standing upright in one even ring on top of the cake, spaced apart so each one is clearly separate'
+      : 'placed neatly on the cake, spaced apart so each one is clearly separate';
+  const roll = t.qty <= 12 ? `: ${Array.from({ length: t.qty }, (_, i) => `${one} ${i + 1}`).join(', ')}` : '';
+  return `exactly ${t.qty} (${numberWord(t.qty)}) ${t.noun} ${where}${roll} — no other ${t.noun} anywhere`;
+}
+
+// Ask Gemini how many of each topper the generated image actually shows.
+async function checkToppersInImage(apiKey: string, dataUrl: string, toppers: ParsedTopper[]): Promise<CountCheck | null> {
+  const [meta, b64] = dataUrl.split(',');
+  const mimeType = /image\/png/.test(meta) ? 'image/png' : 'image/jpeg';
+  const question = `Look at this cake photo and count carefully, one by one.
+${toppers.map((t, i) => `${i + 1}. How many ${t.noun} are on the cake?`).join('\n')}
+Reply ONLY with JSON: {"counts":[${toppers.map(() => '<number>').join(',')}]} in the same order. Use -1 if you cannot tell.`;
+  // Only the fast model: it counts accurately (tested), the larger one is usually over quota/busy.
+  for (const model of [GEMINI_VISION_MODELS[0]]) {
+    try {
+      const ai = getGeminiClient(apiKey);
+      const res = await withTimeout(ai.models.generateContent({
+        model,
+        contents: { parts: [{ inlineData: { mimeType, data: b64 } }, { text: question }] },
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: { type: Type.OBJECT, properties: { counts: { type: Type.ARRAY, items: { type: Type.INTEGER } } } },
+        },
+      }), 12_000, `Topper count (${model})`);
+      const counts = (JSON.parse(res.text || '{}') as { counts?: number[] }).counts || [];
+      return {
+        items: toppers.map((t, i) => {
+          const n = Number(counts[i]);
+          return { noun: t.noun, qty: t.qty, found: Number.isFinite(n) && n >= 0 ? n : null };
+        }),
+      };
+    } catch (err) {
+      console.warn(`Topper count check (${model}) failed:`, err);
+    }
+  }
+  return null;
+}
+
+// Calls the Cloudflare image models in order; returns a data URL or an error message.
+async function runImageModels(
+  cfAccountId: string, cfToken: string, prompt: string, imageBlob: Blob, outW: number, outH: number, startedAt: number
+): Promise<{ image: string } | { error: string }> {
+  let lastError = '';
   for (const { model, timeoutMs } of CF_IMAGE_MODELS) {
     const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
     if (remaining < 8_000) break;
     try {
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('input_image_0', imageBlob, 'cake.jpg');
+      form.append('width', String(outW));
+      form.append('height', String(outH));
       const res = await fetch(
         `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/ai/run/${model}`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${cfToken}` },
-          body: buildForm(),
-          signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
-        }
+        { method: 'POST', headers: { Authorization: `Bearer ${cfToken}` }, body: form, signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)) }
       );
-      if (res.ok) {
-        cfRes = res;
-        break;
+      if (!res.ok) {
+        const errText = (await res.text()).slice(0, 300);
+        console.warn(`${model} failed (${res.status}):`, errText);
+        // Free Cloudflare plan: the daily image allowance is shared by all models, so stop here.
+        if (res.status === 429 && /daily free allocation|neurons/i.test(errText)) {
+          return { error: "The AI cake preview has reached today's free limit. Please try again tomorrow — you can still submit your design for review without a preview." };
+        }
+        lastError = `Cloudflare AI Error (${res.status}): ${errText || 'Empty error response'}`;
+        continue;
       }
-      const errText = await res.text();
-      lastCfError = `Cloudflare AI Error (${res.status}): ${errText.slice(0, 300) || 'Empty error response'}`;
-      console.warn(`${model} failed:`, lastCfError);
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const json = JSON.parse((await res.text()) || '{}') as { result?: { image?: string }; errors?: Array<{ message: string }> };
+        if (json.result?.image) return { image: `data:image/jpeg;base64,${json.result.image}` };
+        lastError = json.errors?.[0]?.message || 'Cloudflare did not return an image.';
+        continue;
+      }
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength > 0) return { image: `data:image/png;base64,${Buffer.from(buf).toString('base64')}` };
+      lastError = 'Cloudflare AI returned an empty image response.';
     } catch (err) {
       const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
-      lastCfError = timedOut
+      lastError = timedOut
         ? 'The cake image AI is busy right now. Please try again in a moment.'
         : `Could not reach the cake image AI: ${err instanceof Error ? err.message : String(err)}`;
       console.warn(`${model} failed:`, err);
     }
   }
-
-  if (!cfRes) {
-    return {
-      status: 502,
-      data: { error: lastCfError || 'The cake image AI is busy right now. Please try again in a moment.' },
-    };
-  }
-  const contentType = cfRes.headers.get('content-type') || '';
-
-  if (contentType.includes('application/json')) {
-    const cfText = await cfRes.text();
-    if (!cfText || !cfText.trim()) {
-      return {
-        status: 502,
-        data: { error: 'Cloudflare AI returned an empty JSON response.' },
-      };
-    }
-
-    let json: {
-      success?: boolean;
-      result?: { image?: string };
-      errors?: Array<{ message: string }>;
-    };
-    try {
-      json = JSON.parse(cfText);
-    } catch {
-      return {
-        status: 502,
-        data: { error: 'Cloudflare AI returned malformed JSON.' },
-      };
-    }
-
-    if (!json.result?.image) {
-      return {
-        status: 502,
-        data: { error: json.errors?.[0]?.message || 'Cloudflare did not return an image.' },
-      };
-    }
-
-    return {
-      status: 200,
-      data: {
-        generatedImage: `data:image/jpeg;base64,${json.result.image}`,
-        promptUsed: editPrompt,
-      },
-    };
-  }
-
-  const arrayBuf = await cfRes.arrayBuffer();
-  if (!arrayBuf || arrayBuf.byteLength === 0) {
-    return {
-      status: 502,
-      data: { error: 'Cloudflare AI returned an empty image response.' },
-    };
-  }
-  const base64Out = Buffer.from(arrayBuf).toString('base64');
-  return {
-    status: 200,
-    data: {
-      generatedImage: `data:image/png;base64,${base64Out}`,
-      promptUsed: editPrompt,
-    },
-  };
+  return { error: lastError || 'The cake image AI is busy right now. Please try again in a moment.' };
 }
