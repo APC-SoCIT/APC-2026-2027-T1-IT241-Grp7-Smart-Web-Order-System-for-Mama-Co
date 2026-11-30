@@ -380,7 +380,7 @@ export async function generateCakePayload(
     requestedChanges.push(
       body.topper === 'None'
         ? 'Remove the top cake topper/candles cleanly'
-        : `Change or add the cake topper to ${String(body.topper).slice(0, 80)}`
+        : `Change or add the cake topper to ${String(body.topper).slice(0, 200)}`
     );
   }
   if (typeof body.cakeText === 'string' && body.cakeText.trim() !== '') {

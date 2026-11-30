@@ -42,9 +42,9 @@ function AdminShell() {
             return location.pathname === '/admin';
         return location.pathname.startsWith(path);
     };
-    return (<div className="min-h-screen bg-gray-50">
+    return (<div className="min-h-screen bg-gray-50 print:bg-white print:min-h-0">
       {/* Top Navigation Bar */}
-      <header className="bg-[#2C5F4F] sticky top-0 z-50 shadow-lg">
+      <header className="bg-[#2C5F4F] sticky top-0 z-50 shadow-lg print:hidden">
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             {/* Logo and Title */}
@@ -86,7 +86,7 @@ function AdminShell() {
             bg-white border-r border-gray-200 shadow-lg z-40
             transition-transform duration-300 ease-in-out
             ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-            w-64
+            w-64 print:hidden
           `}>
           <nav className="p-4 space-y-2">
             {navItems.map((item) => {
@@ -110,7 +110,7 @@ function AdminShell() {
         {sidebarOpen && (<div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)}></div>)}
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 min-h-[calc(100dvh-81px)]">
+        <main className="flex-1 min-w-0 min-h-[calc(100dvh-81px)] print:min-h-0">
           <Outlet />
         </main>
       </div>

@@ -13,6 +13,8 @@ import {
   X,
   Check,
   Loader2,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -46,6 +48,19 @@ const cakeToppers = [
   { id: 'sprinkles', name: 'Sprinkles', description: 'Fun colorful sprinkles' },
   { id: 'other', name: 'Other', description: 'Describe your own topper' },
 ];
+// 'keep-original' and 'none' are single choices; every other topper can be combined, each with a quantity.
+const SINGLE_TOPPERS = ['keep-original', 'none'];
+const MAX_TOPPER_QTY = 50;
+
+// e.g. "Keep Original", "None", or "Candles ×5, Flowers ×3, Butterfly wings ×2"
+function topperSummary(c) {
+  if (c.topper === 'keep-original') return 'Keep Original';
+  if (c.topper === 'none') return 'None';
+  const parts = cakeToppers
+    .filter((t) => !SINGLE_TOPPERS.includes(t.id) && c.toppers[t.id])
+    .map((t) => `${t.id === 'other' ? c.otherTopper.trim() || 'Custom Topper' : t.name} ×${c.toppers[t.id]}`);
+  return parts.join(', ') || 'Keep Original';
+}
 
 const cakeColors = [
   { name: 'Pink', value: '#FFB6C1' },
@@ -194,7 +209,8 @@ export default function Design() {
     flavor: 'Same as Photo',
     frosting: 'Same as Photo',
     layers: '1',
-    topper: 'keep-original',
+    topper: 'keep-original', // 'keep-original' | 'none' | 'custom'
+    toppers: {},             // custom toppers and their quantities, e.g. { candles: 5, flowers: 3 }
     otherTopper: '',
     color: 'keep-original',
     occasion: 'Birthday',
@@ -208,6 +224,28 @@ export default function Design() {
 
   const activeImage =
     previewMode === 'edited' && generatedImage ? generatedImage : originalImage;
+
+  // ── Toppers: pick several, each with its own quantity ──
+  const isTopperSelected = (id) =>
+    SINGLE_TOPPERS.includes(id) ? customization.topper === id : !!customization.toppers[id];
+  const toggleTopper = (id) => {
+    setCustomization((c) => {
+      if (SINGLE_TOPPERS.includes(id)) return { ...c, topper: id, toppers: {} };
+      const toppers = { ...c.toppers };
+      if (toppers[id]) delete toppers[id];
+      else toppers[id] = 1;
+      const any = Object.keys(toppers).length > 0;
+      return { ...c, toppers, topper: any ? 'custom' : 'keep-original' };
+    });
+  };
+  const setTopperQty = (id, qty) => {
+    const n = Math.max(1, Math.min(MAX_TOPPER_QTY, Number.isFinite(qty) ? Math.round(qty) : 1));
+    setCustomization((c) => ({ ...c, toppers: { ...c.toppers, [id]: n } }));
+  };
+  const topperError = () =>
+    customization.toppers.other && !customization.otherTopper.trim()
+      ? 'Please describe your "Other" topper, or unselect it.'
+      : '';
 
   const selectedDetail =
     analysis?.details?.find((d) => d.id === selectedDetailId) || null;
@@ -315,15 +353,14 @@ export default function Design() {
       return;
     }
 
+    if (topperError()) {
+      toast.error(topperError());
+      return;
+    }
+
     setIsGenerating(true);
     try {
-      const selectedTopperObj = cakeToppers.find((t) => t.id === customization.topper);
-      const topperValue =
-        customization.topper === 'keep-original'
-          ? 'Keep Original'
-          : customization.topper === 'other'
-          ? customization.otherTopper.trim() || 'Custom Topper'
-          : selectedTopperObj?.name || 'Keep Original';
+      const topperValue = topperSummary(customization);
 
       const selectedColorObj = cakeColors.find((c) => c.value === customization.color);
       const colorName =
@@ -382,6 +419,10 @@ export default function Design() {
       toast.error('Please upload a reference cake photo before submitting.');
       return;
     }
+    if (topperError()) {
+      toast.error(topperError());
+      return;
+    }
 
     const detailSummary =
       detailEdits.length > 0
@@ -408,8 +449,8 @@ export default function Design() {
       layers: customization.layers,
       flavor: resolvedFlavor,
       frosting: resolvedFrosting,
-      topper: customization.topper === 'keep-original' ? 'Keep Original' : customization.topper,
-      otherTopper: customization.otherTopper,
+      topper: topperSummary(customization), // e.g. "Candles ×5, Flowers ×3"
+      otherTopper: '',
       color: customization.color === 'keep-original' ? 'As in Photo' : customization.color,
       occasion: customization.occasion,
       text: customization.text,
@@ -966,26 +1007,77 @@ export default function Design() {
 
                 {/* Cake Toppers */}
                 <div>
-                  <label className="block mb-2 font-medium text-sm">Cake Topper</label>
+                  <label className="block mb-1 font-medium text-sm">Cake Toppers</label>
+                  <p className="text-xs text-gray-500 mb-2">Pick one or more toppers and set how many of each.</p>
                   <div className="grid grid-cols-2 gap-2">
-                    {cakeToppers.map((topper) => (
-                      <button
-                        key={topper.id}
-                        type="button"
-                        onClick={() => setCustomization({ ...customization, topper: topper.id })}
-                        className={`p-3 rounded-lg border-2 text-left transition-all ${
-                          customization.topper === topper.id
-                            ? 'border-[#D4A843] bg-amber-50'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className="font-medium text-sm">{topper.name}</div>
-                        <div className="text-xs text-gray-500">{topper.description}</div>
-                      </button>
-                    ))}
+                    {cakeToppers.map((topper) => {
+                      const selected = isTopperSelected(topper.id);
+                      const qty = customization.toppers[topper.id];
+                      const multi = !SINGLE_TOPPERS.includes(topper.id);
+                      return (
+                        <div
+                          key={topper.id}
+                          className={`rounded-lg border-2 transition-all ${
+                            selected ? 'border-[#D4A843] bg-amber-50' : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleTopper(topper.id)}
+                            className="w-full p-3 text-left"
+                          >
+                            <div className="font-medium text-sm flex items-center justify-between gap-1">
+                              <span>{topper.name}</span>
+                              {selected && <Check className="w-4 h-4 text-[#D4A843] shrink-0" />}
+                            </div>
+                            <div className="text-xs text-gray-500">{topper.description}</div>
+                          </button>
+                          {multi && selected && (
+                            <div className="flex items-center justify-between gap-1 px-3 pb-3">
+                              <span className="text-xs text-gray-600">Qty</span>
+                              <div className="flex items-center border border-[#D4A843] rounded-md bg-white overflow-hidden">
+                                <button
+                                  type="button"
+                                  aria-label={`Fewer ${topper.name}`}
+                                  onClick={() => setTopperQty(topper.id, qty - 1)}
+                                  disabled={qty <= 1}
+                                  className="px-2 py-1 text-[#2C5F4F] hover:bg-amber-100 disabled:opacity-40"
+                                >
+                                  <Minus className="w-3 h-3" />
+                                </button>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={MAX_TOPPER_QTY}
+                                  value={qty}
+                                  aria-label={`${topper.name} quantity`}
+                                  onChange={(e) => setTopperQty(topper.id, parseInt(e.target.value, 10))}
+                                  className="w-9 text-center text-sm font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                                />
+                                <button
+                                  type="button"
+                                  aria-label={`More ${topper.name}`}
+                                  onClick={() => setTopperQty(topper.id, qty + 1)}
+                                  disabled={qty >= MAX_TOPPER_QTY}
+                                  className="px-2 py-1 text-[#2C5F4F] hover:bg-amber-100 disabled:opacity-40"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
+                  {customization.topper === 'custom' && (
+                    <p className="text-xs text-[#2C5F4F] mt-2">
+                      <span className="font-semibold">Selected:</span> {topperSummary(customization)}
+                    </p>
+                  )}
 
-                  {customization.topper === 'other' && (
+                  {customization.toppers.other && (
                     <div className="mt-3">
                       <input
                         type="text"
