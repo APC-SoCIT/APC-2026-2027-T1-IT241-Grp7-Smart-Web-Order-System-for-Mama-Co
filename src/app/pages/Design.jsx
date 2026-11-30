@@ -141,8 +141,17 @@ function prepareImageForAI(file) {
         const outputWidth = aspect >= 1 ? aiBase : snapToStep(aiBase * aspect);
         const outputHeight = aspect >= 1 ? snapToStep(aiBase / aspect) : aiBase;
 
+        // Smaller copy just for the AI scan (finding cake areas): much faster, same result.
+        const scanScale = Math.min(1, 640 / Math.max(targetW, targetH));
+        const scanCanvas = document.createElement('canvas');
+        scanCanvas.width = Math.max(1, Math.round(targetW * scanScale));
+        scanCanvas.height = Math.max(1, Math.round(targetH * scanScale));
+        scanCanvas.getContext('2d')?.drawImage(canvas, 0, 0, scanCanvas.width, scanCanvas.height);
+        const scanDataUrl = scanCanvas.toDataURL('image/jpeg', 0.8);
+
         resolve({
           dataUrl,
+          scanDataUrl,
           mimeType: 'image/jpeg',
           outputWidth,
           outputHeight,
@@ -301,7 +310,7 @@ export default function Design() {
       setPreviewMode('original');
       setDetailEdits([]);
       setSubmitted(false);
-      await runAnalyzeCake(prepared.dataUrl, prepared.mimeType);
+      await runAnalyzeCake(prepared.scanDataUrl || prepared.dataUrl, prepared.mimeType);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load image.');
     }
@@ -639,25 +648,6 @@ export default function Design() {
                             </button>
                           );
                         })}
-
-                      {/* Live Cake Text Preview (shown on original before AI bakes lettering in) */}
-                      {previewMode === 'original' && customization.text.trim() !== '' && (
-                        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[90%] z-30">
-                          <div
-                            className="text-lg sm:text-xl font-bold px-4 py-1.5 rounded-lg shadow-md text-center truncate"
-                            style={{
-                              color:
-                                customization.color === 'keep-original' ||
-                                customization.color === '#FFFFFF'
-                                  ? '#2C5F4F'
-                                  : customization.color,
-                              backgroundColor: 'rgba(255, 255, 255, 0.92)',
-                            }}
-                          >
-                            {customization.text}
-                          </div>
-                        </div>
-                      )}
                     </>
                   )}
 

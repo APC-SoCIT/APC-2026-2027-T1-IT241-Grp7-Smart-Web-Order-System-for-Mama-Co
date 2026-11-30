@@ -110,6 +110,27 @@ function getGeminiClient(apiKey: string, vertexai = false): GoogleGenAI {
   });
 }
 
+// Gemini rejects request deadlines under 10 s, so per-call time limits are enforced here instead.
+const GEMINI_CALL_MS = 10_000;
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
+// Fast, reliable model first; the bigger one is a fallback (it often answers 503 "high demand").
+const GEMINI_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+
+// Cloudflare Workers AI image-editing models, in order. (flux-2-klein-4b hangs, so it is not used.)
+const CF_IMAGE_MODELS: Array<{ model: string; timeoutMs: number }> = [
+  { model: '@cf/black-forest-labs/flux-2-dev', timeoutMs: 30_000 },
+  { model: '@cf/black-forest-labs/flux-2-klein-9b', timeoutMs: 20_000 },
+];
+// Whole generate request (Gemini prompt + image) must finish before Vercel's 60 s limit.
+const TOTAL_BUDGET_MS = 55_000;
+
 export function formatGeminiError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || 'Gemini request failed');
   if (raw.includes('API_KEY_INVALID') || raw.includes('API key not valid')) {
@@ -228,8 +249,7 @@ Return ONLY raw valid JSON matching the requested schema.
 `.trim();
 
   const attempts: Array<{ vertexai: boolean; model: string }> = [
-    { vertexai: false, model: 'gemini-4-hydrogen' },
-    { vertexai: false, model: 'gemini-3.1-flash-lite' },
+    ...GEMINI_VISION_MODELS.map((model) => ({ vertexai: false, model })),
     ...(apiKey.startsWith('AQ.')
       ? [
           { vertexai: true, model: 'gemini-2.5-flash' },
@@ -244,7 +264,7 @@ Return ONLY raw valid JSON matching the requested schema.
   for (const attempt of attempts) {
     try {
       const ai = getGeminiClient(apiKey, attempt.vertexai);
-      const response = await ai.models.generateContent({
+      const response = await withTimeout(ai.models.generateContent({
         model: attempt.model,
         contents: {
           parts: [
@@ -286,7 +306,7 @@ Return ONLY raw valid JSON matching the requested schema.
             },
           },
         },
-      });
+      }), attempts.indexOf(attempt) === 0 ? 15_000 : 7_000, `Cake scan (${attempt.model})`);
 
       if (response.text) {
         rawText = response.text;
@@ -302,8 +322,24 @@ Return ONLY raw valid JSON matching the requested schema.
     }
   }
 
-  if (lastError && !rawText) {
-    throw lastError;
+  if (!rawText) {
+    // All AI models busy/failed: still let the customer customize, using general cake areas.
+    console.warn('Cake scan fell back to default details:', lastError);
+    return {
+      status: 200,
+      data: {
+        ...sanitizeAnalysis({
+          summary: 'Cake photo ready. Click any cake area or use the options to customize.',
+          details: [
+            { id: '1', label: 'Top & Topper', box_2d: [120, 260, 340, 740] },
+            { id: '2', label: 'Cake Surface & Lettering', box_2d: [280, 220, 480, 780] },
+            { id: '3', label: 'Main Frosting Body', box_2d: [420, 180, 730, 820] },
+            { id: '4', label: 'Border & Base', box_2d: [680, 160, 870, 840] },
+          ],
+        }),
+        fallback: true,
+      },
+    };
   }
 
   const cleaned = rawText
@@ -318,6 +354,7 @@ Return ONLY raw valid JSON matching the requested schema.
 export async function generateCakePayload(
   body: GenerateRequestBody
 ): Promise<{ status: number; data: unknown }> {
+  const startedAt = Date.now();
   const geminiKey = readSecret('GEMINI_API_KEY') || readSecret('API_KEY');
   const cfAccountId = readSecret('CLOUDFLARE_ACCOUNT_ID');
   const cfToken = readSecret('CLOUDFLARE_API_TOKEN');
@@ -422,14 +459,16 @@ Return ONLY the prompt text, no quotes or markdown.
 `.trim();
 
     const promptAttempts: Array<{ vertexai: boolean; model: string }> = [
-      { vertexai: false, model: 'gemini-4-hydrogen' },
+      ...GEMINI_VISION_MODELS.map((model) => ({ vertexai: false, model })),
       ...(geminiKey.startsWith('AQ.') ? [{ vertexai: true, model: 'gemini-2.5-flash' }] : []),
     ];
 
     for (const attempt of promptAttempts) {
+      // leave enough time for the image model; fall back to the plain prompt otherwise
+      if (Date.now() - startedAt > 15_000) break;
       try {
         const ai = getGeminiClient(geminiKey, attempt.vertexai);
-        const geminiRes = await ai.models.generateContent({
+        const geminiRes = await withTimeout(ai.models.generateContent({
           model: attempt.model,
           contents: {
             parts: [
@@ -437,7 +476,7 @@ Return ONLY the prompt text, no quotes or markdown.
               { text: promptBuilder },
             ],
           },
-        });
+        }), GEMINI_CALL_MS, `Prompt builder (${attempt.model})`);
 
         if (geminiRes.text?.trim()) {
           editPrompt = geminiRes.text.trim();
@@ -457,35 +496,54 @@ Return ONLY the prompt text, no quotes or markdown.
   const outW = clampDimension(body.outputWidth, 768);
   const outH = clampDimension(body.outputHeight, 768);
 
-  const formData = new FormData();
-  formData.append('prompt', editPrompt);
-  formData.append('input_image_0', imageBlob, 'cake.jpg');
-  formData.append('width', String(outW));
-  formData.append('height', String(outH));
-  formData.append('guidance', '3.5');
+  const buildForm = () => {
+    const formData = new FormData();
+    formData.append('prompt', editPrompt);
+    formData.append('input_image_0', imageBlob, 'cake.jpg');
+    formData.append('width', String(outW));
+    formData.append('height', String(outH));
+    return formData;
+  };
 
-  const cfRes = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${cfToken}`,
-      },
-      body: formData,
-      signal: AbortSignal.timeout(45000),
+  // Try each image model within the overall time budget (Vercel stops the function at 60 s).
+  let cfRes: Response | null = null;
+  let lastCfError = '';
+  for (const { model, timeoutMs } of CF_IMAGE_MODELS) {
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining < 8_000) break;
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAccountId)}/ai/run/${model}`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${cfToken}` },
+          body: buildForm(),
+          signal: AbortSignal.timeout(Math.min(timeoutMs, remaining)),
+        }
+      );
+      if (res.ok) {
+        cfRes = res;
+        break;
+      }
+      const errText = await res.text();
+      lastCfError = `Cloudflare AI Error (${res.status}): ${errText.slice(0, 300) || 'Empty error response'}`;
+      console.warn(`${model} failed:`, lastCfError);
+    } catch (err) {
+      const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      lastCfError = timedOut
+        ? 'The cake image AI is busy right now. Please try again in a moment.'
+        : `Could not reach the cake image AI: ${err instanceof Error ? err.message : String(err)}`;
+      console.warn(`${model} failed:`, err);
     }
-  );
+  }
 
-  const contentType = cfRes.headers.get('content-type') || '';
-  if (!cfRes.ok) {
-    const errText = await cfRes.text();
+  if (!cfRes) {
     return {
       status: 502,
-      data: {
-        error: `Cloudflare AI Error (${cfRes.status}): ${errText || 'Empty error response'}`,
-      },
+      data: { error: lastCfError || 'The cake image AI is busy right now. Please try again in a moment.' },
     };
   }
+  const contentType = cfRes.headers.get('content-type') || '';
 
   if (contentType.includes('application/json')) {
     const cfText = await cfRes.text();

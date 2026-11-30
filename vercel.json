@@ -8,5 +8,13 @@
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/generate-cake.ts": {
+      "maxDuration": 60
+    },
+    "api/analyze-cake.ts": {
+      "maxDuration": 30
+    }
+  }
 }
