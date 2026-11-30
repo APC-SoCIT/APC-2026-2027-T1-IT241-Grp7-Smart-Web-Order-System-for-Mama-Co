@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Send, CheckCircle, Lock, ChevronDown, MessageSquare } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Send, CheckCircle, Lock, ChevronDown, MessageSquare, Mail } from 'lucide-react';
+import { useAuth, splitName } from '../context/AuthContext';
 import { useInquiries } from '../context/InquiryContext';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 const USER_STATUS = {
@@ -14,9 +14,14 @@ export default function Services() {
     const { user, isLoggedIn } = useAuth();
     const { addInquiry, inquiries } = useInquiries();
     const navigate = useNavigate();
+    // Name comes pre-filled from the account; the email is always the signed-in account's email.
+    const accountName = (u) => ({
+        firstName: u?.first_name ?? splitName(u?.name).firstName ?? '',
+        lastName: u?.last_name ?? splitName(u?.name).lastName ?? '',
+    });
     const [formData, setFormData] = useState({
-        name: '',
-        email: '',
+        firstName: '',
+        lastName: '',
         phone: '',
         message: '',
     });
@@ -24,26 +29,25 @@ export default function Services() {
     const [errors, setErrors] = useState({});
     const [expandedInq, setExpandedInq] = useState(null);
     const myInquiries = inquiries.filter((inq) => inq.email.toLowerCase() === (user?.email || '').toLowerCase());
-    // Pre-fill name and email when user is logged in
+    // Pre-fill first and last name when the user is logged in
     useEffect(() => {
         if (user) {
+            const n = accountName(user);
             setFormData((prev) => ({
                 ...prev,
-                name: prev.name || user.name || '',
-                email: prev.email || user.email || '',
+                firstName: prev.firstName || n.firstName || '',
+                lastName: prev.lastName || n.lastName || '',
             }));
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
     const validate = () => {
         const newErrors = {};
-        if (!formData.name.trim()) {
-            newErrors.name = 'Name is required.';
+        if (!formData.firstName.trim()) {
+            newErrors.firstName = 'First name is required.';
         }
-        if (!formData.email.trim()) {
-            newErrors.email = 'Email is required.';
-        }
-        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            newErrors.email = 'Please enter a valid email address.';
+        if (!formData.lastName.trim()) {
+            newErrors.lastName = 'Last name is required.';
         }
         if (!formData.message.trim()) {
             newErrors.message = 'Message is required.';
@@ -72,8 +76,8 @@ export default function Services() {
             return;
         }
         await addInquiry({
-            name: formData.name,
-            email: formData.email,
+            name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+            email: user.email, // taken from the signed-in account automatically
             phone: formData.phone,
             message: formData.message,
         });
@@ -133,8 +137,8 @@ export default function Services() {
               <CheckCircle className="w-16 h-16 text-[#2C5F4F] mx-auto mb-4"/>
               <h3 className="text-2xl font-bold text-[#2C5F4F] mb-2">Inquiry Sent!</h3>
               <p className="text-gray-600 mb-2">
-                Thank you, <strong>{formData.name}</strong>! We've received your inquiry and will get back to you at{' '}
-                <strong>{formData.email}</strong>.
+                Thank you, <strong>{formData.firstName}</strong>! We've received your inquiry and will get back to you at{' '}
+                <strong>{user?.email}</strong>.
               </p>
               <p className="text-sm text-gray-500 mb-6">
                 You can track the status of your inquiry below.
@@ -142,8 +146,7 @@ export default function Services() {
               <button onClick={() => {
                 setSubmitted(false);
                 setFormData({
-                    name: user?.name || '',
-                    email: user?.email || '',
+                    ...accountName(user),
                     phone: '',
                     message: '',
                 });
@@ -164,22 +167,28 @@ export default function Services() {
 
               <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-5 sm:p-8 border border-[#2C5F4F]/20 space-y-6">
                 {/* Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-[#2C5F4F] mb-1">
-                    Name <span className="text-red-500">*</span>
-                  </label>
-                  <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Your name" className={`w-full border rounded-lg px-4 py-2.5 text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition ${errors.name ? 'border-red-400 bg-red-50' : 'border-gray-300'}`}/>
-                  {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="inq-first" className="block text-sm font-semibold text-[#2C5F4F] mb-1">
+                      First Name <span className="text-red-500">*</span>
+                    </label>
+                    <input id="inq-first" type="text" name="firstName" autoComplete="given-name" value={formData.firstName} onChange={handleChange} placeholder="Juan" className={`w-full border rounded-lg px-4 py-2.5 text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition ${errors.firstName ? 'border-red-400 bg-red-50' : 'border-gray-300'}`}/>
+                    {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="inq-last" className="block text-sm font-semibold text-[#2C5F4F] mb-1">
+                      Last Name <span className="text-red-500">*</span>
+                    </label>
+                    <input id="inq-last" type="text" name="lastName" autoComplete="family-name" value={formData.lastName} onChange={handleChange} placeholder="Dela Cruz" className={`w-full border rounded-lg px-4 py-2.5 text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition ${errors.lastName ? 'border-red-400 bg-red-50' : 'border-gray-300'}`}/>
+                    {errors.lastName && <p className="text-red-500 text-xs mt-1">{errors.lastName}</p>}
+                  </div>
                 </div>
 
-                {/* Email */}
-                <div>
-                  <label className="block text-sm font-semibold text-[#2C5F4F] mb-1">
-                    Email <span className="text-red-500">*</span>
-                  </label>
-                  <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" className={`w-full border rounded-lg px-4 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#D4A843] transition ${errors.email ? 'border-red-400 bg-red-50' : 'border-gray-300 bg-white'}`}/>
-                  {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
-                </div>
+                {/* Email: taken from the signed-in account, no need to type it */}
+                {isLoggedIn && user?.email && (<p className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 min-w-0">
+                    <Mail className="w-4 h-4 text-[#2C5F4F] shrink-0"/>
+                    <span className="min-w-0">Our reply will be sent to <strong className="break-all">{user.email}</strong></span>
+                  </p>)}
 
                 {/* Phone */}
                 <div>

@@ -9,6 +9,7 @@ import { CreditCard, Truck, MapPin, Phone, User, Mail, ChevronLeft } from 'lucid
 import { toast } from 'sonner';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import AddressPicker from '../components/AddressPicker';
+import { deliveryZoneError, isInDeliveryZone } from '../../lib/deliveryZone';
 export default function Checkout() {
     const navigate = useNavigate();
     const { items, totalPrice, clearCart } = useCart();
@@ -90,6 +91,11 @@ export default function Checkout() {
         if (!formData.address.trim()) {
             newErrors.address = 'Address is required';
         }
+        else {
+            // Delivery only within 5 km of Fat Mama Lipa City
+            const zoneErr = deliveryZoneError(formData.lat, formData.lng);
+            if (zoneErr) newErrors.address = zoneErr;
+        }
         if (!formData.city.trim()) {
             newErrors.city = 'City is required';
         }
@@ -112,7 +118,8 @@ export default function Checkout() {
         }
         // Validate form
         if (!validateForm()) {
-            toast.error('Please fill in all required fields correctly');
+            const zoneErr = formData.address.trim() && deliveryZoneError(formData.lat, formData.lng);
+            toast.error(zoneErr || 'Please fill in all required fields correctly');
             return;
         }
         // Create order object
@@ -276,7 +283,7 @@ export default function Checkout() {
                     </label>
                     <input type="text" name="city" value={formData.city} onChange={handleInputChange} className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 ${errors.city
             ? 'border-red-500 focus:ring-red-500'
-            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="Manila"/>
+            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="Lipa City"/>
                     {errors.city && (<p className="text-red-500 text-xs mt-1">{errors.city}</p>)}
                   </div>
 
@@ -286,7 +293,7 @@ export default function Checkout() {
                     </label>
                     <input type="text" name="province" value={formData.province} onChange={handleInputChange} className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 ${errors.province
             ? 'border-red-500 focus:ring-red-500'
-            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="Metro Manila"/>
+            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="Batangas"/>
                     {errors.province && (<p className="text-red-500 text-xs mt-1">{errors.province}</p>)}
                   </div>
 
@@ -296,7 +303,7 @@ export default function Checkout() {
                     </label>
                     <input type="text" name="zipCode" value={formData.zipCode} onChange={handleInputChange} className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 ${errors.zipCode
             ? 'border-red-500 focus:ring-red-500'
-            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="1000"/>
+            : 'border-gray-300 focus:ring-[#2C5F4F]'}`} placeholder="4217"/>
                     {errors.zipCode && (<p className="text-red-500 text-xs mt-1">{errors.zipCode}</p>)}
                   </div>
                 </div>
@@ -314,6 +321,7 @@ export default function Checkout() {
                     {addresses.map((a) => (<button type="button" key={a.id} onClick={() => setFormData((prev) => ({ ...prev, address: a.address, city: a.city, province: a.province, zipCode: a.zipCode, lat: a.lat, lng: a.lng }))} className={`text-left text-sm px-3 py-2 rounded-lg border transition-colors ${formData.address === a.address ? 'border-[#D4A843] bg-amber-50' : 'border-gray-300 hover:border-[#D4A843]'}`}>
                         <span className="font-semibold text-gray-800">{a.label}{a.isDefault ? ' · Default' : ''}</span>
                         <span className="block text-xs text-gray-500 max-w-[220px] truncate">{a.address}, {a.city}</span>
+                        {!isInDeliveryZone(a.lat, a.lng) && <span className="block text-[11px] font-semibold text-red-600">{a.lat == null ? 'Not pinned. Pin it on the map' : 'Outside delivery area'}</span>}
                       </button>))}
                   </div>
                 </div>)}

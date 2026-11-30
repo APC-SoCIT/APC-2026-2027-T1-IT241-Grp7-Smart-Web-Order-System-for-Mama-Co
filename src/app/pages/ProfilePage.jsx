@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 import { User, Lock, Eye, EyeOff, ShieldCheck, Briefcase, Save, MapPin, Phone, ShoppingBag, MessageSquare, CheckCircle, Cake, Clock, XCircle, ShoppingCart, } from 'lucide-react';
 import { toast } from 'sonner';
 import AddressPicker from '../components/AddressPicker';
+import { deliveryZoneError } from '../../lib/deliveryZone';
 // ── Password helpers ──────────────────────────────────────────────────────────
 function getUserPasswords() {
     try {
@@ -161,6 +162,10 @@ export default function ProfilePage() {
             errs.lastName = 'Required';
         if (!delivery.address.trim())
             errs.address = 'Required';
+        // Only addresses within 5 km of Fat Mama Lipa City can be saved
+        const zoneErr = deliveryZoneError(delivery.lat, delivery.lng);
+        if (zoneErr && !errs.address)
+            errs.address = zoneErr;
         if (!delivery.city.trim())
             errs.city = 'Required';
         if (!delivery.province.trim())
@@ -169,6 +174,7 @@ export default function ProfilePage() {
             errs.zipCode = 'Required';
         if (Object.keys(errs).length) {
             setDeliveryErrors(errs);
+            if (zoneErr && delivery.address.trim()) toast.error(zoneErr);
             return;
         }
         setDeliveryErrors({});
