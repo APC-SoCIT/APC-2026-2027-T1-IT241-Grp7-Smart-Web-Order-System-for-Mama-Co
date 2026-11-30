@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 export default function Home() {
     return (<div>
       {/* Hero Section */}
-      <section className="relative h-[600px] flex items-center justify-center">
+      <section className="relative min-h-[420px] sm:min-h-[520px] md:h-[600px] py-16 md:py-0 flex items-center justify-center">
         {/* Background Image with Overlay */}
         <div className="absolute inset-0">
           <img src="https://images.unsplash.com/photo-1749996089724-268703b8c4dc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920" alt="Cozy bakery interior" className="w-full h-full object-cover"/>
@@ -11,7 +11,7 @@ export default function Home() {
 
         {/* Content */}
         <div className="relative z-10 text-center text-white px-4">
-          <h1 className="text-5xl md:text-6xl mb-4 font-bold text-white">Welcome to Fat Mama</h1>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl mb-4 font-bold text-white">Welcome to Fat Mama</h1>
           <p className="text-xl md:text-2xl mb-8 font-light">
             Handmade Cakes & Pastries with Love
           </p>
@@ -25,7 +25,7 @@ export default function Home() {
       <section className="py-16 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-4xl mb-4 font-bold">Why Choose Fat Mama?</h2>
+            <h2 className="text-3xl sm:text-4xl mb-4 font-bold">Why Choose Fat Mama?</h2>
             <p className="text-gray-600 max-w-2xl mx-auto">
               We've been crafting delicious memories since day one
             </p>
@@ -53,7 +53,7 @@ export default function Home() {
       {/* CTA Section */}
       <section className="bg-[#D4A843] py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-4xl text-white mb-4 font-bold">Ready to Order?</h2>
+          <h2 className="text-3xl sm:text-4xl text-white mb-4 font-bold">Ready to Order?</h2>
           <p className="text-white text-xl mb-8">
             Browse our products or design your custom cake today
           </p>

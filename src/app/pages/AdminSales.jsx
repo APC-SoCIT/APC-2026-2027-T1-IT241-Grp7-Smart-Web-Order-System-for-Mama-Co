@@ -26,8 +26,8 @@ export default function AdminSales() {
     const totalOrders = monthlySales.reduce((sum, m) => sum + m.orders, 0);
     const totalProfit = monthlySales.reduce((sum, m) => sum + m.profit, 0);
     const avgOrderValue = Math.round(totalRevenue / totalOrders);
-    return (<div className="p-6">
-      <div className="mb-6 flex justify-between items-start">
+    return (<div className="p-4 sm:p-6">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start gap-3">
         <div>
           <h1 className="mb-2">Sales Reports</h1>
           <p className="text-gray-600">View detailed sales analytics and performance metrics</p>
@@ -40,7 +40,7 @@ export default function AdminSales() {
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-green-100 p-3 rounded-lg">
               <DollarSign className="w-6 h-6 text-green-600"/>
@@ -48,11 +48,11 @@ export default function AdminSales() {
             <TrendingUp className="w-5 h-5 text-green-500"/>
           </div>
           <h3 className="text-gray-600 text-sm mb-1">Total Revenue</h3>
-          <p className="text-3xl font-bold text-[#2C5F4F]">₱ {totalRevenue.toLocaleString()}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">₱ {totalRevenue.toLocaleString()}</p>
           <p className="text-sm text-green-600 mt-2">+12.5% from last period</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-blue-100 p-3 rounded-lg">
               <ShoppingCart className="w-6 h-6 text-blue-600"/>
@@ -60,11 +60,11 @@ export default function AdminSales() {
             <TrendingUp className="w-5 h-5 text-blue-500"/>
           </div>
           <h3 className="text-gray-600 text-sm mb-1">Total Orders</h3>
-          <p className="text-3xl font-bold text-[#2C5F4F]">{totalOrders}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{totalOrders}</p>
           <p className="text-sm text-blue-600 mt-2">+8.2% from last period</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-purple-100 p-3 rounded-lg">
               <TrendingUp className="w-6 h-6 text-purple-600"/>
@@ -72,11 +72,11 @@ export default function AdminSales() {
             <TrendingUp className="w-5 h-5 text-purple-500"/>
           </div>
           <h3 className="text-gray-600 text-sm mb-1">Total Profit</h3>
-          <p className="text-3xl font-bold text-[#2C5F4F]">₱ {totalProfit.toLocaleString()}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">₱ {totalProfit.toLocaleString()}</p>
           <p className="text-sm text-purple-600 mt-2">+10.3% from last period</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="bg-orange-100 p-3 rounded-lg">
               <Calendar className="w-6 h-6 text-orange-600"/>
@@ -84,14 +84,14 @@ export default function AdminSales() {
             <TrendingUp className="w-5 h-5 text-orange-500"/>
           </div>
           <h3 className="text-gray-600 text-sm mb-1">Avg. Order Value</h3>
-          <p className="text-3xl font-bold text-[#2C5F4F]">₱ {avgOrderValue}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">₱ {avgOrderValue}</p>
           <p className="text-sm text-orange-600 mt-2">+4.7% from last period</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
         {/* Revenue Trend Chart */}
-        <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-6">
+        <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <h2 className="mb-6">Revenue & Orders Trend</h2>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={monthlySales}>
@@ -120,7 +120,7 @@ export default function AdminSales() {
         </div>
 
         {/* Category Sales Distribution */}
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <h2 className="mb-6">Sales by Category</h2>
           <ResponsiveContainer width="100%" height={250}>
             <PieChart>
@@ -149,12 +149,12 @@ export default function AdminSales() {
       </div>
 
       {/* Top Selling Products */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
+      <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
         <h2 className="mb-6">Top Selling Products</h2>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={topSellingProducts}>
             <CartesianGrid key="bar-grid" strokeDasharray="3 3" stroke="#e5e7eb"/>
-            <XAxis key="bar-xaxis" dataKey="name" stroke="#6b7280" angle={-15} textAnchor="end" height={100}/>
+            <XAxis key="bar-xaxis" dataKey="name" stroke="#6b7280" interval={0} angle={-35} textAnchor="end" height={60} tick={{ fontSize: 12 }} tickFormatter={(name) => String(name).split(" ")[0]}/>
             <YAxis key="bar-yaxis" stroke="#6b7280"/>
             <Tooltip key="bar-tooltip" contentStyle={{
             backgroundColor: '#fff',

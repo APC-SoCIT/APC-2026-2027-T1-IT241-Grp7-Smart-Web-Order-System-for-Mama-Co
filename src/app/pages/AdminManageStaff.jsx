@@ -168,7 +168,7 @@ export default function AdminManageStaff() {
     const inactiveCount = staff.filter((s) => s.status === 'inactive').length;
 
     return (
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
             <div className="mb-6">
                 <h1 className="mb-1 text-2xl font-bold">Manage Staff</h1>
                 <p className="text-gray-500">Add, remove, or manage staff account access</p>
@@ -198,7 +198,7 @@ export default function AdminManageStaff() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-sm p-4 mb-5 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center border border-gray-100">
+            <div className="bg-white rounded-lg shadow-sm p-4 mb-5 flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center border border-gray-100">
                 <div className="relative flex-1 max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <input type="text" placeholder="Search staff..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C5F4F]" />
@@ -265,7 +265,7 @@ export default function AdminManageStaff() {
 
             {showModal && (
                 <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={closeModal}>
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between px-6 py-5 border-b">
                             <h2 className="text-lg font-bold text-[#2C5F4F]">Add Staff Account</h2>
                             <button onClick={closeModal} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -307,7 +307,7 @@ export default function AdminManageStaff() {
 
             {deleteConfirm && (
                 <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-4 sm:p-6" onClick={(e) => e.stopPropagation()}>
                         <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Trash2 className="w-6 h-6 text-red-600" />
                         </div>

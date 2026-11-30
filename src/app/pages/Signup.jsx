@@ -45,11 +45,11 @@ export default function Signup() {
               <UserPlus className="w-8 h-8 text-white"/>
             </div>
           </div>
-          <h2 className="text-4xl font-bold mb-2">Create Account</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-2">Create Account</h2>
           <p className="text-gray-600">Join Mama & Co. today</p>
         </div>
 
-        <form className="mt-8 space-y-6 bg-white p-8 rounded-lg shadow-md" onSubmit={handleSubmit}>
+        <form className="mt-8 space-y-6 bg-white p-5 sm:p-8 rounded-lg shadow-md" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>

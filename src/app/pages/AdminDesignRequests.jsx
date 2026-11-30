@@ -45,7 +45,7 @@ function ReviewModal({ request, onClose, onApprove, onReject, }) {
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-4 sm:p-6 space-y-6">
           {/* Cake image */}
           {request.imageUrl && (<img src={request.imageUrl} alt="Cake design" className="w-full h-56 object-cover rounded-xl"/>)}
 
@@ -167,7 +167,7 @@ export default function AdminDesignRequests() {
         toast.success('Design denied — customer will be notified');
         setSelected(null);
     };
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-1">Cake Design Requests</h1>
         <p className="text-gray-500">Review and approve custom cake designs before customers order</p>

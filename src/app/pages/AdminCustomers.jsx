@@ -111,33 +111,33 @@ export default function AdminCustomers() {
         inq.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
         inq.id.toLowerCase().includes(searchQuery.toLowerCase()));
     const newInquiryCount = inquiries.filter(i => i.status === 'new').length;
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-2">Customer List</h1>
         <p className="text-gray-600">Manage and view customer information</p>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white rounded-lg shadow-sm p-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <p className="text-gray-600 text-sm mb-2">Total Customers</p>
-          <p className="text-3xl font-bold text-[#2C5F4F]">{customers.length}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{customers.length}</p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <p className="text-gray-600 text-sm mb-2">Active Customers</p>
-          <p className="text-3xl font-bold text-green-600">
+          <p className="text-2xl xl:text-3xl font-bold text-green-600">
             {customers.filter(c => c.status === 'active').length}
           </p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <p className="text-gray-600 text-sm mb-2">Total Orders</p>
-          <p className="text-3xl font-bold text-blue-600">
+          <p className="text-2xl xl:text-3xl font-bold text-blue-600">
             {customers.reduce((sum, c) => sum + c.totalOrders, 0)}
           </p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-6">
+        <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
           <p className="text-gray-600 text-sm mb-2">Total Revenue</p>
-          <p className="text-3xl font-bold text-[#D4A843]">
+          <p className="text-2xl xl:text-3xl font-bold text-[#D4A843]">
             ₱ {customers.reduce((sum, c) => sum + c.totalSpent, 0).toLocaleString()}
           </p>
         </div>
@@ -174,23 +174,23 @@ export default function AdminCustomers() {
       {/* Customers Table */}
       {activeTab === 'customers' && (<div className="bg-white rounded-lg shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full whitespace-nowrap">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Customer ID</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Name</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Contact</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Location</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Orders</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Total Spent</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Join Date</th>
-                  <th className="text-left py-4 px-6 font-medium text-gray-600">Status</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Customer ID</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Name</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Contact</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Location</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Orders</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Total Spent</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Join Date</th>
+                  <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredCustomers.map((customer) => (<tr key={customer.id} className="border-b hover:bg-gray-50 transition-colors">
-                    <td className="py-4 px-6 font-medium text-sm">{customer.id}</td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-sm">{customer.id}</td>
+                    <td className="py-3 sm:py-4 px-3 sm:px-6">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-[#D4A843] text-white flex items-center justify-center font-bold">
                           {customer.name.charAt(0)}
@@ -198,7 +198,7 @@ export default function AdminCustomers() {
                         <span className="font-medium">{customer.name}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm text-gray-600">
                           <Mail className="w-4 h-4"/>
@@ -210,23 +210,23 @@ export default function AdminCustomers() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6">
                       <div className="flex items-center gap-2 text-gray-600">
                         <MapPin className="w-4 h-4"/>
                         {customer.location}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6">
                       <div className="flex items-center gap-2">
                         <ShoppingBag className="w-4 h-4 text-gray-400"/>
                         <span className="font-medium">{customer.totalOrders}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-6 font-medium text-[#D4A843]">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-[#D4A843]">
                       ₱ {customer.totalSpent.toLocaleString()}
                     </td>
-                    <td className="py-4 px-6 text-sm text-gray-600">{customer.joinDate}</td>
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{customer.joinDate}</td>
+                    <td className="py-3 sm:py-4 px-3 sm:px-6">
                       <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${customer.status === 'active'
                     ? 'bg-green-100 text-green-700'
                     : 'bg-gray-100 text-gray-700'}`}>
@@ -256,7 +256,7 @@ export default function AdminCustomers() {
                     setExpandedInquiry(expandedInquiry === inq.id ? null : inq.id);
                     if (inq.status === 'new')
                         updateInquiryStatus(inq.id, 'read');
-                }} className="w-full flex items-center gap-4 px-6 py-4 text-left hover:bg-gray-50 transition-colors">
+                }} className="w-full flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 text-left hover:bg-gray-50 transition-colors">
                   <div className="w-10 h-10 rounded-full bg-[#2C5F4F] text-white flex items-center justify-center font-bold shrink-0">
                     {inq.name.charAt(0).toUpperCase()}
                   </div>
@@ -265,8 +265,8 @@ export default function AdminCustomers() {
                       <span className="font-semibold text-gray-800">{inq.name}</span>
                       <span className="text-gray-400 text-xs font-mono">{inq.id}</span>
                     </div>
-                    <div className="flex items-center gap-3 mt-0.5">
-                      <span className="text-sm text-gray-500">{inq.email}</span>
+                    <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap mt-0.5">
+                      <span className="text-sm text-gray-500 break-all">{inq.email}</span>
                       {inq.phone && (<span className="text-sm text-gray-400">{inq.phone}</span>)}
                     </div>
                   </div>
@@ -280,11 +280,11 @@ export default function AdminCustomers() {
                 </button>
 
                 {/* Expanded message + actions */}
-                {expandedInquiry === inq.id && (<div className="border-t border-gray-100 px-6 py-5 bg-gray-50">
+                {expandedInquiry === inq.id && (<div className="border-t border-gray-100 px-4 sm:px-6 py-5 bg-gray-50">
                     <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Message</p>
                     <p className="text-gray-800 whitespace-pre-wrap leading-relaxed">{inq.message}</p>
 
-                    <div className="flex items-center gap-2 mt-5 pt-4 border-t border-gray-200">
+                    <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-gray-200">
                       <span className="text-sm text-gray-500 mr-2">Mark as:</span>
                       {['new', 'read', 'replied', 'closed'].map((s) => (<button key={s} onClick={() => updateInquiryStatus(inq.id, s)} className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${inq.status === s
                             ? STATUS_STYLES[s] + ' ring-2 ring-offset-1 ring-current'

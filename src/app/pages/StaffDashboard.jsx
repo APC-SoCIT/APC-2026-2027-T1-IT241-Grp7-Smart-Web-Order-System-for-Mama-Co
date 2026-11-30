@@ -18,7 +18,7 @@ export default function StaffDashboard() {
         completed: 'bg-green-100 text-green-700',
         cancelled: 'bg-red-100 text-red-700',
     };
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-1">Welcome, {user?.name}!</h1>
         <p className="text-gray-500">Here's what needs your attention today.</p>
@@ -31,7 +31,7 @@ export default function StaffDashboard() {
             <Clock className="w-5 h-5 text-yellow-500"/>
             <p className="text-sm text-gray-500">Pending Orders</p>
           </div>
-          <p className="text-3xl font-bold text-yellow-600">{pending.length}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-yellow-600">{pending.length}</p>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm p-5 border-l-4 border-blue-400">
@@ -39,7 +39,7 @@ export default function StaffDashboard() {
             <ShoppingCart className="w-5 h-5 text-blue-500"/>
             <p className="text-sm text-gray-500">Processing</p>
           </div>
-          <p className="text-3xl font-bold text-blue-600">{processing.length}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-blue-600">{processing.length}</p>
         </div>
 
         <div className="bg-white rounded-xl shadow-sm p-5 border-l-4 border-green-400">
@@ -47,7 +47,7 @@ export default function StaffDashboard() {
             <CheckCircle className="w-5 h-5 text-green-500"/>
             <p className="text-sm text-gray-500">Completed Today</p>
           </div>
-          <p className="text-3xl font-bold text-green-600">
+          <p className="text-2xl xl:text-3xl font-bold text-green-600">
             {orders.filter((o) => o.status === 'completed').length}
           </p>
         </div>
@@ -57,7 +57,7 @@ export default function StaffDashboard() {
             <MessageSquare className="w-5 h-5 text-[#D4A843]"/>
             <p className="text-sm text-gray-500">New Inquiries</p>
           </div>
-          <p className="text-3xl font-bold text-[#D4A843]">{newInquiries.length}</p>
+          <p className="text-2xl xl:text-3xl font-bold text-[#D4A843]">{newInquiries.length}</p>
         </div>
       </div>
 
@@ -72,7 +72,7 @@ export default function StaffDashboard() {
         <div className="px-6 py-4 border-b flex items-center justify-between">
           <h2 className="text-lg font-semibold text-[#2C5F4F]">Recent Orders</h2>
         </div>
-        {recentOrders.length === 0 ? (<div className="text-center py-12 text-gray-400">No orders yet.</div>) : (<table className="w-full">
+        {recentOrders.length === 0 ? (<div className="text-center py-12 text-gray-400">No orders yet.</div>) : (<div className="overflow-x-auto"><table className="w-full whitespace-nowrap">
             <thead className="bg-gray-50 border-b">
               <tr>
                 <th className="text-left py-3 px-6 font-medium text-gray-500 text-sm">Order ID</th>
@@ -102,7 +102,7 @@ export default function StaffDashboard() {
                   </td>
                 </tr>))}
             </tbody>
-          </table>)}
+          </table></div>)}
       </div>
     </div>);
 }

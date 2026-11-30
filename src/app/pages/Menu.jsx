@@ -88,13 +88,19 @@ export default function Menu() {
     const [notes, setNotes] = useState('');
     const [qty, setQty] = useState(1);
     const [selectedChoices, setSelectedChoices] = useState([]);
+    // Products load after the page opens, so pick the category once they arrive:
+    // the one in ?category=..., otherwise keep the current tab if it exists, otherwise the first.
     useEffect(() => {
-        if (category) {
-            const match = categories.find((c) => c.id === category);
-            if (match)
-                setActiveCategory(match.id);
+        if (!categories.length)
+            return;
+        const fromUrl = category && categories.find((c) => c.id === category);
+        if (fromUrl) {
+            setActiveCategory(fromUrl.id);
         }
-    }, [category]);
+        else {
+            setActiveCategory((current) => (categories.some((c) => c.id === current) ? current : categories[0].id));
+        }
+    }, [category, categories]);
     useEffect(() => {
         const container = tabsRef.current;
         if (!container)
@@ -174,18 +180,18 @@ export default function Menu() {
     </button>);
     return (<div>
       {/* Hero */}
-      <section className="relative py-32 overflow-hidden">
+      <section className="relative py-16 sm:py-24 md:py-32 overflow-hidden">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1643944471768-2d2eac3afb6d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920)' }}>
           <div className="absolute inset-0 bg-black/50"></div>
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-5xl text-white mb-4 font-bold">Our Products</h1>
+          <h1 className="text-4xl sm:text-5xl text-white mb-4 font-bold">Our Products</h1>
           <p className="text-white text-xl">Freshly made daily with the finest ingredients</p>
         </div>
       </section>
 
       {/* Category tab bar */}
-      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
+      <div className="sticky top-[80px] sm:top-[96px] lg:top-[112px] z-30 bg-white/95 backdrop-blur border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div ref={tabsRef} className="flex gap-2 overflow-x-auto py-3 no-scrollbar">
             {categories.map((cat) => (<button key={cat.id} data-active={activeCategory === cat.id ? 'true' : 'false'} onClick={() => setActiveCategory(cat.id)} className={`whitespace-nowrap text-sm px-3 py-1.5 rounded-full border transition-colors ${activeCategory === cat.id
@@ -198,14 +204,14 @@ export default function Menu() {
       </div>
 
       {/* Active category panel */}
-      {categories.filter((cat) => cat.id === activeCategory).map((cat) => (<section key={cat.id} className="py-16 bg-gray-50 min-h-[60vh]">
+      {categories.filter((cat) => cat.id === activeCategory).map((cat) => (<section key={cat.id} className="py-10 sm:py-16 bg-gray-50 min-h-[60vh]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="mb-10">
               <span className="text-[#D4A843] text-sm font-semibold tracking-widest">*{cat.code}</span>
-              <h2 className="text-4xl font-bold mb-2 text-[#2C5F4F]">{cat.title}</h2>
+              <h2 className="text-3xl sm:text-4xl font-bold mb-2 text-[#2C5F4F]">{cat.title}</h2>
               <p className="text-gray-600">{cat.subtitle}</p>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
               {cat.items.map((item) => (<ProductCard key={item.id} item={item}/>))}
             </div>
           </div>
@@ -217,9 +223,9 @@ export default function Menu() {
           <div className="absolute inset-0 bg-black/60" onClick={closeProduct}/>
 
           {/* Modal */}
-          <div className="relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div className="relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
             {/* Close button */}
-            <button onClick={closeProduct} className="absolute top-4 right-4 z-10 bg-black/40 hover:bg-black/60 text-white rounded-full p-1.5 transition-colors">
+            <button onClick={closeProduct} className="absolute top-4 right-4 z-10 bg-black/40 hover:bg-black/60 text-white rounded-full p-2 transition-colors" aria-label="Close">
               <X className="w-5 h-5"/>
             </button>
 
@@ -283,14 +289,14 @@ export default function Menu() {
               </div>
 
               {/* Quantity */}
-              <div className="flex items-center gap-4 mb-5">
+              <div className="flex flex-wrap items-center gap-4 mb-5">
                 <span className="text-sm font-semibold text-gray-700">Quantity</span>
-                <div className="flex items-center gap-3 bg-gray-100 rounded-lg px-3 py-1.5">
-                  <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="text-[#2C5F4F] hover:text-[#1F4437] disabled:opacity-40 transition-colors" disabled={qty <= 1}>
+                <div className="flex items-center gap-1 bg-gray-100 rounded-lg px-1 py-0.5">
+                  <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" className="p-2 text-[#2C5F4F] hover:text-[#1F4437] disabled:opacity-40 transition-colors" disabled={qty <= 1}>
                     <Minus className="w-4 h-4"/>
                   </button>
                   <span className="w-6 text-center font-bold text-[#2C5F4F]">{qty}</span>
-                  <button onClick={() => setQty((q) => q + 1)} className="text-[#2C5F4F] hover:text-[#1F4437] transition-colors">
+                  <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity" className="p-2 text-[#2C5F4F] hover:text-[#1F4437] transition-colors">
                     <Plus className="w-4 h-4"/>
                   </button>
                 </div>

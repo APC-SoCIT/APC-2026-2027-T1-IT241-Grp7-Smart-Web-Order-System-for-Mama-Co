@@ -74,7 +74,7 @@ export default function Admin() {
     if (!isAdmin) {
         return null;
     }
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       {/* Header */}
       <div className="mb-6">
         <h1 className="mb-2">Dashboard</h1>
@@ -83,7 +83,7 @@ export default function Admin() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="bg-green-100 p-3 rounded-lg">
                 <DollarSign className="w-6 h-6 text-green-600"/>
@@ -91,11 +91,11 @@ export default function Admin() {
               <TrendingUp className="w-5 h-5 text-green-500"/>
             </div>
             <h3 className="text-gray-600 text-sm mb-1">Total Sales</h3>
-            <p className="text-3xl font-bold text-[#2C5F4F]">₱ {stats.totalSales.toLocaleString()}</p>
+            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">₱ {stats.totalSales.toLocaleString()}</p>
             <p className="text-sm text-green-600 mt-2">+12.5% from last month</p>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="bg-blue-100 p-3 rounded-lg">
                 <ShoppingCart className="w-6 h-6 text-blue-600"/>
@@ -103,11 +103,11 @@ export default function Admin() {
               <TrendingUp className="w-5 h-5 text-blue-500"/>
             </div>
             <h3 className="text-gray-600 text-sm mb-1">Total Orders</h3>
-            <p className="text-3xl font-bold text-[#2C5F4F]">{stats.totalOrders}</p>
+            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.totalOrders}</p>
             <p className="text-sm text-blue-600 mt-2">+8.2% from last month</p>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="bg-purple-100 p-3 rounded-lg">
                 <Users className="w-6 h-6 text-purple-600"/>
@@ -115,11 +115,11 @@ export default function Admin() {
               <TrendingUp className="w-5 h-5 text-purple-500"/>
             </div>
             <h3 className="text-gray-600 text-sm mb-1">Total Customers</h3>
-            <p className="text-3xl font-bold text-[#2C5F4F]">{stats.totalCustomers}</p>
+            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.totalCustomers}</p>
             <p className="text-sm text-purple-600 mt-2">+15.3% from last month</p>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="bg-orange-100 p-3 rounded-lg">
                 <Package className="w-6 h-6 text-orange-600"/>
@@ -127,13 +127,13 @@ export default function Admin() {
               <Clock className="w-5 h-5 text-orange-500"/>
             </div>
             <h3 className="text-gray-600 text-sm mb-1">Pending Orders</h3>
-            <p className="text-3xl font-bold text-[#2C5F4F]">{stats.pendingOrders}</p>
+            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.pendingOrders}</p>
             <p className="text-sm text-orange-600 mt-2">Requires attention</p>
           </div>
         </div>
 
       {/* Sales Chart */}
-      <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
+      <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6 mb-8">
           <div className="flex items-center gap-2 mb-6">
             <TrendingUp className="w-5 h-5 text-[#2C5F4F]"/>
             <h2>Sales Overview</h2>
@@ -166,7 +166,7 @@ export default function Admin() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Recent Orders */}
-          <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-6">
+          <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-[#2C5F4F]"/>
@@ -209,7 +209,7 @@ export default function Admin() {
           </div>
 
           {/* Top Products */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-6">
               <TrendingUp className="w-5 h-5 text-[#2C5F4F]"/>
               <h2>Top Products</h2>
@@ -235,7 +235,7 @@ export default function Admin() {
       </div>
 
       {/* Quick Actions */}
-      <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
+      <div className="mt-8 bg-white rounded-lg shadow-sm p-4 sm:p-6">
         <h2 className="mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Link to="/admin/products" className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">

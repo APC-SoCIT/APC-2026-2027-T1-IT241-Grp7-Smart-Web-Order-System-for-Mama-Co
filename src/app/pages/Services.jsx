@@ -81,14 +81,14 @@ export default function Services() {
     });
     return (<div>
       {/* Hero */}
-      <section className="relative py-32 overflow-hidden">
+      <section className="relative py-16 sm:py-24 md:py-32 overflow-hidden">
         <div className="absolute inset-0 bg-cover bg-center" style={{
             backgroundImage: 'url(https://images.unsplash.com/photo-1672826979217-7156a305acf5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920)',
         }}>
           <div className="absolute inset-0 bg-[#2C5F4F]/80"></div>
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-5xl text-white mb-4 font-bold">Inquiries</h1>
+          <h1 className="text-4xl sm:text-5xl text-white mb-4 font-bold">Inquiries</h1>
           <p className="text-amber-200 text-xl">
             Have a question or a special request? We'd love to hear from you.
           </p>
@@ -99,13 +99,13 @@ export default function Services() {
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-4xl mb-4 font-bold">What We Offer</h2>
+            <h2 className="text-3xl sm:text-4xl mb-4 font-bold">What We Offer</h2>
             <p className="text-gray-600 max-w-2xl mx-auto">
               From custom cakes to your everyday favorites, we can bake up all your special moments.
             </p>
           </div>
           <div className="max-w-md mx-auto">
-            <div className="bg-[#2C5F4F]/5 border border-[#2C5F4F]/20 rounded-xl p-8 text-center hover:shadow-lg transition-shadow">
+            <div className="bg-[#2C5F4F]/5 border border-[#2C5F4F]/20 rounded-xl p-5 sm:p-8 text-center hover:shadow-lg transition-shadow">
               <div className="w-14 h-14 bg-[#D4A843] rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🎂</div>
               <h3 className="text-2xl mb-3">Custom Cakes</h3>
               <p className="text-gray-600 mb-6">
@@ -123,13 +123,13 @@ export default function Services() {
       <section id="inquiry-form" className="py-16 bg-gray-50">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <h2 className="text-4xl mb-3 font-bold">We would love to hear from you!</h2>
+            <h2 className="text-3xl sm:text-4xl mb-3 font-bold">We would love to hear from you!</h2>
             <p className="text-gray-600">
               For inquiries, feedback and suggestions, please fill out the form below.
             </p>
           </div>
 
-          {submitted ? (<div className="bg-white rounded-xl shadow-md p-12 text-center border border-[#2C5F4F]/20">
+          {submitted ? (<div className="bg-white rounded-xl shadow-md p-6 sm:p-12 text-center border border-[#2C5F4F]/20">
               <CheckCircle className="w-16 h-16 text-[#2C5F4F] mx-auto mb-4"/>
               <h3 className="text-2xl font-bold text-[#2C5F4F] mb-2">Inquiry Sent!</h3>
               <p className="text-gray-600 mb-2">
@@ -162,7 +162,7 @@ export default function Services() {
                   </span>
                 </div>)}
 
-              <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-8 border border-[#2C5F4F]/20 space-y-6">
+              <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-md p-5 sm:p-8 border border-[#2C5F4F]/20 space-y-6">
                 {/* Name */}
                 <div>
                   <label className="block text-sm font-semibold text-[#2C5F4F] mb-1">

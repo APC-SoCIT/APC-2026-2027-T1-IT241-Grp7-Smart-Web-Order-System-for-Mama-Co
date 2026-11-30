@@ -177,7 +177,7 @@ export default function Checkout() {
           <div className="text-center py-20">
             <h1 className="mb-4">Your cart is empty</h1>
             <p className="text-gray-600 mb-8">Add some delicious treats before checking out!</p>
-            <button onClick={() => navigate('/menu')} className="bg-[#D4A843] hover:bg-[#B8923A] text-white px-8 py-3 rounded-md transition-colors">
+            <button onClick={() => navigate('/products')} className="bg-[#D4A843] hover:bg-[#B8923A] text-white px-8 py-3 rounded-md transition-colors">
               Browse Menu
             </button>
           </div>
@@ -198,7 +198,7 @@ export default function Checkout() {
           {/* Left Column - Forms */}
           <div className="lg:col-span-2 space-y-6">
             {/* Delivery Information */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
               <div className="flex items-center gap-2 mb-6">
                 <Truck className="w-6 h-6 text-[#2C5F4F]"/>
                 <h2>Delivery Information</h2>
@@ -318,12 +318,12 @@ export default function Checkout() {
                   </div>
                 </div>)}
 
-                <div className="flex items-center">
+                <div className="flex flex-wrap items-center gap-y-2">
                   <input id="save-address" name="save-address" type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} className="h-4 w-4 text-[#D4A843] focus:ring-[#D4A843] border-gray-300 rounded"/>
                   <label htmlFor="save-address" className="ml-2 block text-sm text-gray-700">
                     Save this delivery address for future orders
                   </label>
-                  {saveAddress && !addresses.some((a) => a.address.trim().toLowerCase() === formData.address.trim().toLowerCase()) && (<select value={addressLabel} onChange={(e) => setAddressLabel(e.target.value)} className="ml-3 text-sm border border-gray-300 rounded-md px-2 py-1">
+                  {saveAddress && !addresses.some((a) => a.address.trim().toLowerCase() === formData.address.trim().toLowerCase()) && (<select value={addressLabel} onChange={(e) => setAddressLabel(e.target.value)} className="ml-0 sm:ml-3 text-sm border border-gray-300 rounded-md px-2 py-1">
                       <option>Home</option><option>Work</option><option>Other</option>
                     </select>)}
                 </div>
@@ -337,7 +337,7 @@ export default function Checkout() {
             </div>
 
             {/* Payment Method */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
               <div className="flex items-center gap-2 mb-6">
                 <CreditCard className="w-6 h-6 text-[#2C5F4F]"/>
                 <h2>Payment Method</h2>
@@ -373,7 +373,7 @@ export default function Checkout() {
 
           {/* Right Column - Order Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-4">
+            <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6 lg:sticky lg:top-32">
               <h2 className="mb-6">Order Summary</h2>
 
               <div className="space-y-4 mb-6">

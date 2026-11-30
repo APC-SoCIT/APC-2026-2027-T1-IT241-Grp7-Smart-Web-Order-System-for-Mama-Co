@@ -78,7 +78,8 @@ export default function AddressPicker({ lat, lng, onPick }) {
 
     useEffect(() => {
         const start = lat && lng ? [lat, lng] : DEFAULT_CENTER;
-        map.current = L.map(mapEl.current, { zoomControl: true }).setView(start, lat && lng ? 17 : 12);
+        // On phones, one-finger swipes should scroll the page, not pan the map (tap still places the pin; pinch zooms).
+        map.current = L.map(mapEl.current, { zoomControl: true, dragging: !L.Browser.mobile }).setView(start, lat && lng ? 17 : 12);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors',
@@ -132,13 +133,13 @@ export default function AddressPicker({ lat, lng, onPick }) {
     };
 
     return (<div className="space-y-3">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      <div className="flex gap-2 min-w-0">
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"/>
-          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} placeholder="Search street, barangay, building or landmark" className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2C5F4F] text-sm"/>
+          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} placeholder="Search street, barangay or landmark" className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2C5F4F] text-sm"/>
         </div>
-        <button type="button" onClick={search} disabled={busy} className="px-4 py-2 bg-[#2C5F4F] hover:bg-[#1F4437] text-white rounded-md text-sm font-medium disabled:opacity-50">Search</button>
-        <button type="button" onClick={locate} disabled={busy} title="Use my current location" className="px-3 py-2 border border-[#2C5F4F] text-[#2C5F4F] hover:bg-emerald-50 rounded-md disabled:opacity-50"><LocateFixed className="w-4 h-4"/></button>
+        <button type="button" onClick={search} disabled={busy} className="px-3 sm:px-4 py-2 bg-[#2C5F4F] hover:bg-[#1F4437] text-white rounded-md text-sm font-medium disabled:opacity-50">Search</button>
+        <button type="button" onClick={locate} disabled={busy} title="Use my current location" aria-label="Use my current location" className="px-3 py-2.5 border border-[#2C5F4F] text-[#2C5F4F] hover:bg-emerald-50 rounded-md disabled:opacity-50"><LocateFixed className="w-4 h-4"/></button>
       </div>
 
       {results.length > 0 && (<ul className="border border-gray-200 rounded-md divide-y bg-white shadow-sm max-h-48 overflow-auto">
@@ -146,10 +147,10 @@ export default function AddressPicker({ lat, lng, onPick }) {
         </ul>)}
 
       <div className="relative rounded-lg overflow-hidden border border-gray-200">
-        <div ref={mapEl} style={{ height: 280, width: '100%', zIndex: 0 }}/>
+        <div ref={mapEl} className="h-[220px] sm:h-[280px] w-full" style={{ zIndex: 0 }}/>
         {busy && (<div className="absolute top-2 right-2 bg-white/90 rounded-full px-3 py-1 text-xs flex items-center gap-1 shadow z-[500]"><Loader2 className="w-3 h-3 animate-spin"/> Finding address…</div>)}
       </div>
-      <p className="text-xs text-gray-500">Drag the pin or tap the map to set your exact delivery spot. The address below fills in automatically, and you can still edit it.</p>
+      <p className="text-xs text-gray-500">Drag the pin or tap the map to set your exact delivery spot<span className="sm:hidden"> (pinch to zoom)</span>. The address below fills in automatically, and you can still edit it.</p>
       {label && (<p className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-md px-3 py-2 flex gap-2"><MapPin className="w-4 h-4 text-[#D4A843] shrink-0"/>{label}</p>)}
     </div>);
 }

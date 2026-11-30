@@ -43,7 +43,7 @@ function ImagePicker({ form, setForm, disabled }) {
           {shown ? (<img src={shown} alt="Product preview" className="w-full h-full object-cover"/>) : (<ImagePlus className="w-8 h-8 text-gray-300"/>)}
         </div>
         <div className="space-y-2">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="px-3 py-1.5 bg-[#2C5F4F] hover:bg-[#1F4437] text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
               {shown ? 'Change photo' : 'Upload photo'}
             </button>
@@ -71,7 +71,7 @@ function ProductModal({ title, form, setForm, errors, isEdit, onClose, onSave, s
     const close = saving ? () => {} : onClose;
     return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={close}/>
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-gray-800">{title}</h2>
           <button onClick={close} className="p-1.5 hover:bg-gray-100 rounded-full">
@@ -221,30 +221,30 @@ export default function AdminProducts() {
         toast.success(`${p.name} marked ${p.status === 'active' ? 'inactive' : 'active'}`);
     };
     const modalProps = { form, setForm, errors, saving, onClose: editTarget ? () => setEditTarget(null) : () => setShowAdd(false), onSave: handleSave };
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-2">Manage Products</h1>
         <p className="text-gray-600">Changes here reflect immediately on the products page</p>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <p className="text-gray-500 text-sm mb-1">Total Products</p>
-          <p className="text-3xl font-bold text-[#2C5F4F]">{products.length}</p>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+        <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
+          <p className="text-gray-500 text-xs sm:text-sm mb-1">Total Products</p>
+          <p className="text-2xl sm:text-3xl font-bold text-[#2C5F4F]">{products.length}</p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <p className="text-gray-500 text-sm mb-1">Active</p>
-          <p className="text-3xl font-bold text-green-600">{products.filter((p) => p.status === 'active').length}</p>
+        <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
+          <p className="text-gray-500 text-xs sm:text-sm mb-1">Active</p>
+          <p className="text-2xl sm:text-3xl font-bold text-green-600">{products.filter((p) => p.status === 'active').length}</p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-5">
-          <p className="text-gray-500 text-sm mb-1">Inactive</p>
-          <p className="text-3xl font-bold text-gray-400">{products.filter((p) => p.status === 'inactive').length}</p>
+        <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
+          <p className="text-gray-500 text-xs sm:text-sm mb-1">Inactive</p>
+          <p className="text-2xl sm:text-3xl font-bold text-gray-400">{products.filter((p) => p.status === 'inactive').length}</p>
         </div>
       </div>
 
       {/* Actions Bar */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+      <div className="bg-white rounded-lg shadow-sm p-4 mb-6 flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5"/>
           <input type="text" placeholder="Search by name, code, or category..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C5F4F] text-sm"/>
@@ -293,10 +293,10 @@ export default function AdminProducts() {
                   </td>
                   <td className="py-3 px-5">
                     <div className="flex items-center gap-1">
-                      <button onClick={() => openEdit(p)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+                      <button onClick={() => openEdit(p)} aria-label="Edit product" className="p-2.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                         <Edit className="w-4 h-4"/>
                       </button>
-                      <button onClick={() => setDeleteTarget(p)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                      <button onClick={() => setDeleteTarget(p)} aria-label="Delete product" className="p-2.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
                         <Trash2 className="w-4 h-4"/>
                       </button>
                     </div>
@@ -317,7 +317,7 @@ export default function AdminProducts() {
       {/* Delete Confirm */}
       {deleteTarget && (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteTarget(null)}/>
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
+          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-4 sm:p-6 text-center">
             <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6 text-red-600"/>
             </div>

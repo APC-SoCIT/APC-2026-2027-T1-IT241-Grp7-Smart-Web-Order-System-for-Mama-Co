@@ -59,7 +59,7 @@ export default function Login() {
           <p className="text-gray-600">Sign in to your account</p>
         </div>
 
-        <form className="bg-white p-8 rounded-lg shadow-md space-y-5" onSubmit={handleSubmit}>
+        <form className="bg-white p-5 sm:p-8 rounded-lg shadow-md space-y-5" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium mb-1">

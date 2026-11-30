@@ -468,7 +468,7 @@ export default function Design() {
           {isLoggedIn && (
             <div className="grid lg:grid-cols-2 gap-8 items-start">
               {/* Left — Preview & Scanned Details */}
-              <div className="bg-white rounded-xl shadow-sm border border-black/10 p-6">
+              <div className="bg-white rounded-xl shadow-sm border border-black/10 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <h2 className="text-2xl font-bold text-[#2C5F4F]">Preview</h2>
 
@@ -528,7 +528,7 @@ export default function Design() {
                 {/* Image Stage */}
                 <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden mb-4 border border-gray-200">
                   {!activeImage ? (
-                    <label className="w-full h-full flex flex-col items-center justify-center p-8 text-center cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="w-full h-full flex flex-col items-center justify-center p-5 sm:p-8 text-center cursor-pointer hover:bg-gray-50 transition-colors">
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -622,7 +622,7 @@ export default function Design() {
 
                   {/* Scanning / Generating Scrim */}
                   {(isAnalyzing || isGenerating) && (
-                    <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-6 z-40">
+                    <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-4 sm:p-6 z-40">
                       <Loader2 className="w-9 h-9 animate-spin text-[#D4A843] mb-3" />
                       <p className="font-semibold text-base">
                         {isAnalyzing
@@ -734,7 +734,7 @@ export default function Design() {
                           <button
                             type="button"
                             onClick={() => setSelectedDetailId(null)}
-                            className="text-gray-400 hover:text-gray-600"
+                            className="p-1.5 -m-1.5 text-gray-400 hover:text-gray-600"
                             aria-label="Close detail editor"
                           >
                             <X className="w-4 h-4" />
@@ -782,7 +782,7 @@ export default function Design() {
                             <button
                               type="button"
                               onClick={() => handleRemoveDetailEdit(item.id)}
-                              className="text-gray-400 hover:text-red-600 shrink-0"
+                              className="p-1.5 -m-1.5 text-gray-400 hover:text-red-600 shrink-0"
                               aria-label={`Remove edit for ${item.label}`}
                             >
                               <X className="w-3.5 h-3.5" />
@@ -821,7 +821,7 @@ export default function Design() {
               </div>
 
               {/* Right — Options */}
-              <div className="bg-white rounded-xl shadow-sm border border-black/10 p-6 space-y-6">
+              <div className="bg-white rounded-xl shadow-sm border border-black/10 p-4 sm:p-6 space-y-6">
                 <h2 className="text-2xl font-bold text-[#2C5F4F]">Customize Your Cake</h2>
 
                 {/* Cake Text */}
@@ -853,7 +853,7 @@ export default function Design() {
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-0.5">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 mb-0.5">
                           <span className="font-semibold text-sm">
                             {size.name} {size.inches}
                           </span>
@@ -886,7 +886,7 @@ export default function Design() {
                         : '(1 layer included)'}
                     </span>
                   </label>
-                  <div className="grid grid-cols-4 gap-2 tabular-nums">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
                     {layerOptions.map((opt) => {
                       const extra = Math.max(0, parseInt(opt.value, 10) - 1);
                       const surcharge = extra * selectedSize.layerPrice;
@@ -912,7 +912,7 @@ export default function Design() {
                 </div>
 
                 {/* Flavor and Frosting */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block mb-2 font-medium text-sm">Flavor</label>
                     <select
@@ -1077,7 +1077,7 @@ export default function Design() {
                     type="button"
                     onClick={handleSubmitForApproval}
                     disabled={submitting || !originalImage}
-                    className="w-full bg-[#D4A843] hover:bg-[#B8923A] text-white py-3 rounded-lg transition-colors font-medium text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed tabular-nums"
+                    className="w-full bg-[#D4A843] hover:bg-[#B8923A] text-white py-3 rounded-lg transition-colors font-medium text-base sm:text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed tabular-nums"
                   >
                     <Send className="w-5 h-5" />
                     {submitting

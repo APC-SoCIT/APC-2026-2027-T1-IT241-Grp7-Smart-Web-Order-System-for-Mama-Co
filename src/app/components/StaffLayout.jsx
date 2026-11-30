@@ -36,19 +36,19 @@ export default function StaffLayout() {
       <header className="bg-[#1F4437] sticky top-0 z-50 shadow-lg">
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} className="lg:hidden text-white hover:text-[#D4A843] transition-colors">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle menu" className="lg:hidden p-2 -ml-2 text-white hover:text-[#D4A843] transition-colors">
                 {sidebarOpen ? <X className="w-6 h-6"/> : <Menu className="w-6 h-6"/>}
               </button>
-              <img src={logoImage} alt="Fat Mama" className="h-12 w-auto object-contain"/>
+              <img src={logoImage} alt="Fat Mama" className="h-10 sm:h-12 w-auto object-contain"/>
               <div>
-                <h1 className="text-white text-xl font-bold">Staff Panel</h1>
+                <h1 className="text-white text-lg sm:text-xl font-bold whitespace-nowrap">Staff Panel</h1>
                 <p className="text-emerald-300 text-xs">Fat Mama Ph</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <Link to="/" className="text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-4">
+              <Link to="/" className="p-2 sm:p-0 text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
                 <Home className="w-5 h-5"/>
                 <span className="hidden sm:inline">Back to Site</span>
               </Link>
@@ -56,7 +56,7 @@ export default function StaffLayout() {
               <Link to="/staff/profile" className="text-emerald-200 text-sm hidden sm:block hover:text-[#D4A843] transition-colors">
                 {user?.name}
               </Link>
-              <button onClick={handleLogout} className="text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
+              <button onClick={handleLogout} className="p-2 sm:p-0 text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
                 <LogOut className="w-5 h-5"/>
                 <span className="hidden sm:inline">Logout</span>
               </button>
@@ -68,7 +68,7 @@ export default function StaffLayout() {
       <div className="flex">
         {/* Sidebar */}
         <aside className={`
-          fixed lg:sticky top-[81px] left-0 h-[calc(100vh-81px)]
+          fixed lg:sticky top-[81px] left-0 h-[calc(100dvh-81px)] shrink-0 overflow-y-auto
           bg-white border-r border-gray-200 shadow-lg z-40
           transition-transform duration-300 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
@@ -101,7 +101,7 @@ export default function StaffLayout() {
 
         {sidebarOpen && (<div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setSidebarOpen(false)}/>)}
 
-        <main className="flex-1 min-h-[calc(100vh-81px)]">
+        <main className="flex-1 min-w-0 min-h-[calc(100dvh-81px)]">
           <Outlet />
         </main>
       </div>

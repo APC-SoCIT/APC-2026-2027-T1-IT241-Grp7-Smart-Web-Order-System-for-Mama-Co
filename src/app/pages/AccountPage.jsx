@@ -202,7 +202,7 @@ export default function AccountPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
                   <div className="relative">
                     <input type={showLoginPwd ? 'text' : 'password'} value={loginPassword} onChange={(e) => { setLoginPassword(e.target.value); setLoginErrors((p) => ({ ...p, password: undefined })); }} placeholder="••••••••" className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent bg-gray-50 transition pr-12 ${loginErrors.password ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}/>
-                    <button type="button" onClick={() => setShowLoginPwd(!showLoginPwd)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <button type="button" onClick={() => setShowLoginPwd(!showLoginPwd)} aria-label="Show or hide password" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600">
                       {showLoginPwd ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
                     </button>
                   </div>
@@ -268,12 +268,12 @@ export default function AccountPage() {
                   {signupErrors.email && <p className="mt-1 text-xs text-red-500">{signupErrors.email}</p>}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
                     <div className="relative">
                       <input type={showSignupPwd ? 'text' : 'password'} value={signupPassword} onChange={(e) => { setSignupPassword(e.target.value); setSignupErrors((p) => ({ ...p, password: undefined })); }} placeholder="••••••••" className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent bg-gray-50 transition pr-10 ${signupErrors.password ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}/>
-                      <button type="button" onClick={() => setShowSignupPwd(!showSignupPwd)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button type="button" onClick={() => setShowSignupPwd(!showSignupPwd)} aria-label="Show or hide password" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600">
                         {showSignupPwd ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
                       </button>
                     </div>
@@ -284,7 +284,7 @@ export default function AccountPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">Confirm</label>
                     <div className="relative">
                       <input type={showSignupConfirm ? 'text' : 'password'} value={signupConfirm} onChange={(e) => { setSignupConfirm(e.target.value); setSignupErrors((p) => ({ ...p, confirm: undefined })); }} placeholder="••••••••" className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent bg-gray-50 transition pr-10 ${signupErrors.confirm ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}/>
-                      <button type="button" onClick={() => setShowSignupConfirm(!showSignupConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                      <button type="button" onClick={() => setShowSignupConfirm(!showSignupConfirm)} aria-label="Show or hide password" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600">
                         {showSignupConfirm ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
                       </button>
                     </div>

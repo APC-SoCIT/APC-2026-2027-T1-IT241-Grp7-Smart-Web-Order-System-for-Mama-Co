@@ -25,7 +25,7 @@ export default function StaffOrders() {
         updateOrderStatus(id, status);
         toast.success(`Order ${id} marked as ${status}`);
     };
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-1">Order Management</h1>
         <p className="text-gray-500">View and update order statuses</p>
@@ -54,10 +54,10 @@ export default function StaffOrders() {
             No orders found.
           </div>) : (filtered.map((order) => (<div key={order.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               {/* Header row */}
-              <button onClick={() => setExpandedId(expandedId === order.id ? null : order.id)} className="w-full flex items-center gap-4 px-6 py-4 text-left hover:bg-gray-50 transition-colors">
+              <button onClick={() => setExpandedId(expandedId === order.id ? null : order.id)} className="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-4 text-left hover:bg-gray-50 transition-colors">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-gray-800 font-mono text-sm">{order.id}</span>
+                    <span className="font-semibold text-gray-800 font-mono text-sm break-all">{order.id}</span>
                     <span className="font-medium text-gray-700">{order.customer}</span>
                   </div>
                   <div className="text-xs text-gray-400 mt-0.5">{order.date} · {order.paymentMethod.toUpperCase()}</div>

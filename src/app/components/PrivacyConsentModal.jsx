@@ -5,10 +5,10 @@ export default function PrivacyConsentModal() {
     const { showConsentModal, acceptConsent, declineConsent, setShowConsentModal } = usePrivacy();
     if (!showConsentModal)
         return null;
-    return (<div className="fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white bg-opacity-95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    return (<div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white/95 rounded-lg shadow-xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto">
         {/* Header */}
-        <div className="bg-[#2C5F4F] text-white p-6 rounded-t-lg">
+        <div className="bg-[#2C5F4F] text-white p-4 sm:p-6 rounded-t-lg">
           <div className="flex items-center gap-3">
             <Shield className="w-8 h-8"/>
             <div>
@@ -19,7 +19,7 @@ export default function PrivacyConsentModal() {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4">
           <div>
             <h3 className="font-bold text-lg mb-2">Welcome to Mama & Co.!</h3>
             <p className="text-gray-700">
@@ -83,7 +83,7 @@ export default function PrivacyConsentModal() {
         </div>
 
         {/* Actions */}
-        <div className="p-6 bg-gray-50 rounded-b-lg flex flex-col sm:flex-row gap-3">
+        <div className="p-4 sm:p-6 bg-gray-50 rounded-b-lg flex flex-col sm:flex-row gap-3">
           <button onClick={declineConsent} className="flex-1 px-6 py-3 border-2 border-gray-300 rounded-lg hover:bg-gray-100 transition-colors font-medium">
             Decline - Browse Only
           </button>

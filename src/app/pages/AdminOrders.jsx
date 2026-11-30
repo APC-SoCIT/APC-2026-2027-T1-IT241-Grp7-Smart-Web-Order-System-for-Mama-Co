@@ -58,14 +58,14 @@ export default function AdminOrders() {
         completed: orders.filter(o => o.status === 'completed').length,
         cancelled: orders.filter(o => o.status === 'cancelled').length,
     };
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-2">Order History</h1>
         <p className="text-gray-600">View and manage all customer orders</p>
       </div>
 
       {/* Status Filters */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4 mb-6">
         <button onClick={() => setStatusFilter('all')} className={`p-4 rounded-lg transition-all ${statusFilter === 'all'
             ? 'bg-[#D4A843] text-white shadow-md'
             : 'bg-white text-gray-700 hover:bg-gray-50'}`}>
@@ -109,39 +109,39 @@ export default function AdminOrders() {
       {/* Orders Table */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full whitespace-nowrap">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Order ID</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Customer</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Items</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Total</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Payment</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Status</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Date</th>
-                <th className="text-left py-4 px-6 font-medium text-gray-600">Actions</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Order ID</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Customer</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Items</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Total</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Payment</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Status</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Date</th>
+                <th className="text-left py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredOrders.map((order) => (<tr key={order.id} className="border-b hover:bg-gray-50 transition-colors">
-                  <td className="py-4 px-6 font-medium text-sm">{order.id}</td>
-                  <td className="py-4 px-6">
+                  <td className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-sm">{order.id}</td>
+                  <td className="py-3 sm:py-4 px-3 sm:px-6">
                     <div>
                       <p className="font-medium">{order.customer}</p>
                       <p className="text-sm text-gray-500">{order.email}</p>
                     </div>
                   </td>
-                  <td className="py-4 px-6 text-gray-600">{order.items} items</td>
-                  <td className="py-4 px-6 font-medium text-[#D4A843]">₱ {order.total}</td>
-                  <td className="py-4 px-6 text-sm text-gray-600">{order.paymentMethod}</td>
-                  <td className="py-4 px-6">
+                  <td className="py-3 sm:py-4 px-3 sm:px-6 text-gray-600">{order.items} items</td>
+                  <td className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-[#D4A843]">₱ {order.total}</td>
+                  <td className="py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{order.paymentMethod}</td>
+                  <td className="py-3 sm:py-4 px-3 sm:px-6">
                     <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
                       {getStatusIcon(order.status)}
                       {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                     </span>
                   </td>
-                  <td className="py-4 px-6 text-sm text-gray-600">{order.date}</td>
-                  <td className="py-4 px-6">
+                  <td className="py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{order.date}</td>
+                  <td className="py-3 sm:py-4 px-3 sm:px-6">
                     <div className="flex items-center gap-2">
                       <select value={order.status} onChange={(e) => {
                 updateOrderStatus(order.id, e.target.value);
@@ -155,7 +155,7 @@ export default function AdminOrders() {
                       {(order.status === 'completed' || order.status === 'cancelled') && (<button onClick={() => {
                     removeOrder(order.id);
                     toast.success(`Order ${order.id} removed`);
-                }} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Remove order">
+                }} aria-label="Remove order" className="p-2.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Remove order">
                           <Trash2 className="w-4 h-4"/>
                         </button>)}
                     </div>

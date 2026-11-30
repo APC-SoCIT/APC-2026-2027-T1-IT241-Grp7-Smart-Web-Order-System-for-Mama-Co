@@ -115,17 +115,17 @@ export default function MyOrders() {
           </button>
         </div>
 
-        {tab === 'orders' && (userOrders.length === 0 ? (<div className="bg-white rounded-lg shadow-sm p-12 text-center">
+        {tab === 'orders' && (userOrders.length === 0 ? (<div className="bg-white rounded-lg shadow-sm p-6 sm:p-12 text-center">
             <Package className="w-16 h-16 text-gray-300 mx-auto mb-4"/>
             <h2 className="text-2xl mb-2">No orders yet</h2>
             <p className="text-gray-600 mb-6">Start shopping to see your orders here</p>
-            <button onClick={() => navigate('/menu')} className="bg-[#D4A843] hover:bg-[#B8923A] text-white px-8 py-3 rounded-md transition-colors">
+            <button onClick={() => navigate('/products')} className="bg-[#D4A843] hover:bg-[#B8923A] text-white px-8 py-3 rounded-md transition-colors">
               Browse Menu
             </button>
           </div>) : (<div className="space-y-4">
             {userOrders.map((order) => (<div key={order.id} className="bg-white rounded-lg shadow-sm overflow-hidden">
                 {/* Order Header */}
-                <div className="p-6 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => toggleOrder(order.id)}>
+                <div className="p-4 sm:p-6 cursor-pointer hover:bg-gray-50 transition-colors" onClick={() => toggleOrder(order.id)}>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                       <div className="bg-[#D4A843]/10 p-2 rounded-lg">
@@ -154,7 +154,7 @@ export default function MyOrders() {
                 </div>
 
                 {/* Order Details (Expandable) */}
-                {expandedOrder === order.id && (<div className="border-t bg-gray-50 p-6">
+                {expandedOrder === order.id && (<div className="border-t bg-gray-50 p-4 sm:p-6">
                     {/* Status Message */}
                     <div className="mb-6 p-4 bg-white rounded-lg border-l-4 border-[#D4A843]">
                       <p className="text-sm text-gray-700">{getStatusMessage(order.status)}</p>
@@ -209,7 +209,7 @@ export default function MyOrders() {
 
                     {/* Order Again Button */}
                     <div className="mt-4">
-                      <button onClick={() => navigate('/menu')} className="w-full bg-[#D4A843] hover:bg-[#B8923A] text-white py-3 rounded-md transition-colors">
+                      <button onClick={() => navigate('/products')} className="w-full bg-[#D4A843] hover:bg-[#B8923A] text-white py-3 rounded-md transition-colors">
                         Order Again
                       </button>
                     </div>
@@ -218,7 +218,7 @@ export default function MyOrders() {
           </div>))}
 
         {/* Custom cake design requests */}
-        {tab === 'designs' && (myDesigns.length === 0 ? (<div className="bg-white rounded-lg shadow-sm p-12 text-center">
+        {tab === 'designs' && (myDesigns.length === 0 ? (<div className="bg-white rounded-lg shadow-sm p-6 sm:p-12 text-center">
             <Cake className="w-16 h-16 text-gray-300 mx-auto mb-4"/>
             <h2 className="text-2xl mb-2">No design requests yet</h2>
             <p className="text-gray-600 mb-6">Design your own cake and send it for approval</p>
@@ -232,8 +232,8 @@ export default function MyOrders() {
                 const st = DESIGN_STATUS[req.status] || DESIGN_STATUS.pending;
                 const canOrder = req.status === 'approved' && !req.ordered && req.approvedPrice !== undefined && req.approvedPrice !== null;
                 return (<div key={req.id} className={`bg-white rounded-lg shadow-sm overflow-hidden border-l-4 ${req.status === 'approved' ? 'border-green-500' : req.status === 'rejected' ? 'border-red-400' : req.status === 'ordered' ? 'border-green-500' : 'border-yellow-400'}`}>
-                  <div className="p-6 flex gap-4">
-                    {req.imageUrl && (<img src={req.imageUrl} alt="Cake design" className="w-24 h-24 rounded-lg object-cover shrink-0 border border-gray-100"/>)}
+                  <div className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4">
+                    {req.imageUrl && (<img src={req.imageUrl} alt="Cake design" className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover shrink-0 border border-gray-100"/>)}
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
@@ -244,7 +244,7 @@ export default function MyOrders() {
                           </p>
                           <p className="text-xs text-gray-400 mt-0.5">{[req.occasion, req.submittedAt && `Submitted ${req.submittedAt}`].filter(Boolean).join(' · ')}</p>
                         </div>
-                        <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${st.style}`}>
+                        <span className={`inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium ${st.style}`}>
                           <st.Icon className="w-5 h-5"/>
                           {st.label}
                         </span>

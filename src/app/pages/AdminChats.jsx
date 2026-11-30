@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { MessageCircle, RefreshCw, Search, User, Bot, Trash2, LayoutGrid, List, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,6 +26,14 @@ export default function AdminChats() {
     const [view, setView] = useState('wall'); // 'wall' = every customer at once, 'inbox' = list + one thread
     const [selected, setSelected] = useState(null);
     const [search, setSearch] = useState('');
+    // Inbox view: on phones/tablets the conversation sits below the customer list, so scroll to it.
+    const threadRef = useRef(null);
+    const openInboxThread = (key) => {
+        setSelected(key);
+        if (window.innerWidth < 1024) {
+            requestAnimationFrame(() => threadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
+    };
     const [lastUpdated, setLastUpdated] = useState(null);
 
     const load = useCallback(async () => {
@@ -104,7 +112,7 @@ export default function AdminChats() {
         </div>);
     };
 
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="mb-1 flex items-center gap-2"><MessageCircle className="w-7 h-7 text-[#2C5F4F]"/> Chat Monitor</h1>
@@ -122,7 +130,7 @@ export default function AdminChats() {
       {missingTable && (<div className="mb-6 p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900">The <strong>chat_messages</strong> table does not exist yet. Open Supabase → SQL Editor, run <strong>chat_messages.sql</strong>, then press Refresh.</div>)}
       {error && !missingTable && (<div className="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">Could not load chats: {error}</div>)}
 
-      <div className="grid grid-cols-3 gap-4 mb-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
         {stats.map(([label, value]) => (<div key={label} className="bg-white rounded-xl shadow-sm p-4"><p className="text-2xl font-bold text-[#2C5F4F]">{value}</p><p className="text-sm text-gray-500">{label}</p></div>))}
       </div>
 
@@ -152,15 +160,15 @@ export default function AdminChats() {
         </div>
       ) : (
         <div className="grid lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden max-h-[600px] overflow-y-auto divide-y">
-            {filtered.map((c) => (<button key={c.key} onClick={() => setSelected(c.key)} className={`w-full text-left p-3 hover:bg-gray-50 ${selected === c.key ? 'bg-emerald-50' : ''}`}>
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden max-h-[40vh] lg:max-h-[600px] overflow-y-auto divide-y">
+            {filtered.map((c) => (<button key={c.key} onClick={() => openInboxThread(c.key)} className={`w-full text-left p-3 hover:bg-gray-50 ${selected === c.key ? 'bg-emerald-50' : ''}`}>
                 <div className="flex items-center justify-between gap-2"><span className="font-medium text-sm truncate">{c.who}</span><span className="text-[11px] text-gray-400 shrink-0">{fmtTime(c.last.created_at)}</span></div>
                 <p className="text-xs text-gray-500 truncate mt-0.5">{c.last.text}</p>
               </button>))}
           </div>
-          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm min-h-[300px]">
+          <div ref={threadRef} className="lg:col-span-2 bg-white rounded-xl shadow-sm min-h-[300px] scroll-mt-24">
             {!active ? (<div className="h-full flex items-center justify-center text-gray-400 text-sm p-10">Select a customer to read the conversation</div>) : (<>
-                <div className="p-4 border-b flex items-center justify-between"><div><p className="font-semibold">{active.who}</p><p className="text-xs text-gray-500">{active.email || 'Not signed in'}</p></div>
+                <div className="p-4 border-b flex items-center justify-between gap-2"><div className="min-w-0"><p className="font-semibold truncate">{active.who}</p><p className="text-xs text-gray-500 truncate">{active.email || 'Not signed in'}</p></div>
                   <button onClick={() => deleteCustomerChats(active)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg" title="Delete chats"><Trash2 className="w-4 h-4"/></button></div>
                 <div className="p-4 bg-gray-50 max-h-[520px] overflow-y-auto"><Thread c={active}/></div>
               </>)}

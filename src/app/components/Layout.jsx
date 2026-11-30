@@ -67,11 +67,11 @@ export default function Layout() {
           <div className="flex justify-between items-center py-4">
             {/* Logo */}
             <Link to="/" className="flex items-center">
-              <img src={logoImage} alt="Mama & Co." className="h-20 w-auto object-contain"/>
+              <img src={logoImage} alt="Mama & Co." className="h-12 sm:h-16 lg:h-20 w-auto object-contain"/>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-8">
+            <nav className="hidden lg:flex items-center gap-8">
               <Link to="/" className="text-white hover:text-[#D4A843] transition-colors">
                 Home
               </Link>
@@ -131,18 +131,18 @@ export default function Layout() {
             </nav>
 
             {/* Right Icons */}
-            <div className="hidden md:flex items-center gap-4">
+            <div className="hidden lg:flex items-center gap-2">
               {/* Cart Icon */}
-              <button onClick={() => setCartOpen(true)} className="text-white hover:text-[#D4A843] transition-colors relative">
+              <button onClick={() => setCartOpen(true)} aria-label="Open cart" className="p-2 text-white hover:text-[#D4A843] transition-colors relative">
                 <ShoppingCart className="w-5 h-5"/>
-                {totalItems > 0 && (<span className="absolute -top-2 -right-2 bg-[#D4A843] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {totalItems > 0 && (<span className="absolute -top-0.5 -right-0.5 bg-[#D4A843] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                     {totalItems}
                   </span>)}
               </button>
 
               {/* User Dropdown */}
               <div className="relative" onMouseEnter={handleUserEnter} onMouseLeave={handleUserLeave}>
-                <button className="text-white hover:text-[#D4A843] transition-colors">
+                <button aria-label="Account menu" className="p-2 text-white hover:text-[#D4A843] transition-colors">
                   <User className="w-5 h-5"/>
                 </button>
 
@@ -186,86 +186,86 @@ export default function Layout() {
             </div>
 
             {/* Mobile Icons */}
-            <div className="md:hidden flex items-center gap-3">
-              <button onClick={() => setCartOpen(true)} className="text-white hover:text-[#D4A843] transition-colors relative">
+            <div className="lg:hidden flex items-center gap-1">
+              <button onClick={() => setCartOpen(true)} aria-label="Open cart" className="p-2 text-white hover:text-[#D4A843] transition-colors relative">
                 <ShoppingCart className="w-5 h-5"/>
-                {totalItems > 0 && (<span className="absolute -top-2 -right-2 bg-[#D4A843] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {totalItems > 0 && (<span className="absolute -top-0.5 -right-0.5 bg-[#D4A843] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                     {totalItems}
                   </span>)}
               </button>
 
-              <button className="md:hidden text-white" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              <button aria-label="Toggle menu" className="p-2 -mr-2 text-white" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
                 {mobileMenuOpen ? <X className="w-6 h-6"/> : <Menu className="w-6 h-6"/>}
               </button>
             </div>
           </div>
 
           {/* Mobile Menu */}
-          {mobileMenuOpen && (<div className="md:hidden py-4 border-t-2 border-[#D4A843]">
-              <nav className="flex flex-col gap-4">
-                <Link to="/" className="text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
+          {mobileMenuOpen && (<div className="lg:hidden py-3 border-t-2 border-[#D4A843] max-h-[calc(100dvh-80px)] sm:max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain">
+              <nav className="flex flex-col gap-1">
+                <Link to="/" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
                   Home
                 </Link>
-                <Link to="/products" className="text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/products" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
                   Products
                 </Link>
 
-                <Link to="/design" className="text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/design" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
                   Design
                 </Link>
-                <Link to="/inquiries" className="text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/inquiries" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors" onClick={() => setMobileMenuOpen(false)}>
                   Inquiries
                 </Link>
 
                 {/* About Us Submenu */}
-                <div className="pl-4 flex flex-col gap-2 border-l-2 border-white">
+                <div className="pl-4 my-1 flex flex-col border-l-2 border-white">
                   <span className="text-sm font-medium text-white">About Us</span>
-                  <Link to="/about/our-story" className="text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/about/our-story" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
                    Our Story
                   </Link>
-                  <Link to="/about/our-food" className="text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/about/our-food" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
                    Our Food
                   </Link>
-                  <Link to="/about/branches" className="text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/about/branches" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors text-sm" onClick={() => setMobileMenuOpen(false)}>
                     Branches
                   </Link>
                 </div>
 
                 {/* User Account Section */}
-                <div className="pt-4 border-t-2 border-white">
-                  {!isLoggedIn ? (<div className="flex flex-col gap-2">
-                      <Link to="/account" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                <div className="pt-2 mt-1 border-t-2 border-white">
+                  {!isLoggedIn ? (<div className="flex flex-col">
+                      <Link to="/account" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                         <LogIn className="w-4 h-4"/>
                         Log In
                       </Link>
-                      <Link to="/account" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                      <Link to="/account" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                         <UserPlus className="w-4 h-4"/>
                         Sign Up
                       </Link>
-                    </div>) : (<div className="flex flex-col gap-2">
+                    </div>) : (<div className="flex flex-col">
                       <div className="text-sm text-white pb-2">
                         Welcome, {user?.name}!
                       </div>
-                      <Link to="/profile" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                      <Link to="/profile" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                         <CircleUserRound className="w-4 h-4"/>
                         My Profile
                       </Link>
-                      {!isAdmin && !isStaff && (<Link to="/my-orders" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                      {!isAdmin && !isStaff && (<Link to="/my-orders" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                           <Package className="w-4 h-4"/>
                           My Orders
                         </Link>)}
-                      {isStaff && (<Link to="/staff" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                      {isStaff && (<Link to="/staff" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                           <LayoutDashboard className="w-4 h-4"/>
                           Staff Panel
                         </Link>)}
-                      {isAdmin && (<Link to="/admin" className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                      {isAdmin && (<Link to="/admin" className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                           <LayoutDashboard className="w-4 h-4"/>
                           Admin Dashboard
                         </Link>)}
                       <button onClick={() => {
                     handleLogout();
                     setMobileMenuOpen(false);
-                }} className="text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
+                }} className="block py-2 text-left text-white hover:text-[#D4A843] transition-colors flex items-center gap-2">
                         <LogOut className="w-4 h-4"/>
                         Log Out
                       </button>
@@ -296,7 +296,7 @@ export default function Layout() {
       <footer className="bg-[#2C5F4F] text-white py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <img src={logoImage} alt="Mama & Co." className="h-20 w-auto object-contain"/>
+            <img src={logoImage} alt="Mama & Co." className="h-14 sm:h-20 w-auto object-contain"/>
           </div>
           <p className="text-gray-200">Made with love, one cake at a time.</p>
           <div className="mt-4 space-y-2">

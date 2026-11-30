@@ -190,7 +190,7 @@ export default function Chatbot() {
         </button>)}
 
       {/* Chat Window */}
-      {isOpen && (<div className="fixed bottom-6 right-6 w-[380px] h-[600px] bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200">
+      {isOpen && (<div className="fixed inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-6 sm:right-6 w-auto sm:w-[380px] h-[calc(100dvh-1rem)] sm:h-[600px] sm:max-h-[calc(100dvh-3rem)] bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200">
           {/* Header */}
           <div className="bg-[#D4A843] text-white p-4 rounded-t-lg flex items-center justify-between">
             <div className="flex items-center gap-3">

@@ -77,7 +77,7 @@ function PwdField({ label, value, onChange, show, onToggle, error, placeholder, 
       <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
       <div className="relative">
         <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`w-full px-4 py-2.5 pr-10 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C5F4F] ${error ? 'border-red-400' : 'border-gray-300'}`}/>
-        <button type="button" onClick={onToggle} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+        <button type="button" onClick={onToggle} aria-label="Show or hide password" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600">
           {show ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
         </button>
       </div>
@@ -272,12 +272,12 @@ export default function ProfilePage() {
         { id: 'password', label: 'Change Password', icon: Lock },
     ];
     const [activeTab, setActiveTab] = useState('info');
-    return (<div className="p-6 max-w-3xl mx-auto space-y-4">
+    return (<div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
 
       {/* ── Avatar header ── */}
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
         <div className={`h-20 ${meta.bg}`}/>
-        <div className="px-8 pb-7 -mt-10">
+        <div className="px-5 sm:px-8 pb-7 -mt-10">
           <div className={`w-20 h-20 rounded-full ${meta.bg} text-white flex items-center justify-center text-3xl font-bold border-4 border-white shadow-md`}>
             {(user?.name || 'U').charAt(0).toUpperCase()}
           </div>
@@ -322,7 +322,7 @@ export default function ProfilePage() {
       </div>
 
       {/* ── Active tab content ── */}
-      <div className="bg-white rounded-2xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6">
 
         {/* Personal Info */}
         {activeTab === 'info' && (<div className="space-y-4">
@@ -375,15 +375,15 @@ export default function ProfilePage() {
 
             {addresses.length > 0 && (<div className="space-y-2">
                 <p className="text-sm font-medium text-gray-700">Saved addresses ({addresses.length})</p>
-                {addresses.map((a) => (<div key={a.id} className={`flex items-start justify-between gap-3 rounded-lg border px-3 py-2.5 ${editingId === a.id ? 'border-[#D4A843] bg-amber-50' : 'border-gray-200'}`}>
+                {addresses.map((a) => (<div key={a.id} className={`flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-3 rounded-lg border px-3 py-2.5 ${editingId === a.id ? 'border-[#D4A843] bg-amber-50' : 'border-gray-200'}`}>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-800">{a.label}{a.isDefault && <span className="ml-2 text-[11px] font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">Default</span>}</p>
                       <p className="text-xs text-gray-500 truncate">{a.address}, {a.city}, {a.province} {a.zipCode}</p>
                     </div>
-                    <div className="flex gap-3 text-xs shrink-0">
-                      {!a.isDefault && <button onClick={() => setDefaultAddress(a.id)} className="text-[#2C5F4F] hover:underline">Make default</button>}
-                      <button onClick={() => editAddress(a)} className="text-[#2C5F4F] hover:underline">Edit</button>
-                      <button onClick={() => { if (window.confirm('Delete this address?')) deleteAddress(a.id); }} className="text-red-600 hover:underline">Delete</button>
+                    <div className="flex flex-wrap gap-1 text-xs shrink-0 -mx-2 sm:mx-0">
+                      {!a.isDefault && <button onClick={() => setDefaultAddress(a.id)} className="px-2 py-1.5 text-[#2C5F4F] hover:underline">Make default</button>}
+                      <button onClick={() => editAddress(a)} className="px-2 py-1.5 text-[#2C5F4F] hover:underline">Edit</button>
+                      <button onClick={() => { if (window.confirm('Delete this address?')) deleteAddress(a.id); }} className="px-2 py-1.5 text-red-600 hover:underline">Delete</button>
                     </div>
                   </div>))}
                 <button onClick={startNewAddress} className="text-sm text-[#2C5F4F] font-medium hover:underline">+ Add another address</button>
@@ -397,13 +397,13 @@ export default function ProfilePage() {
               <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)}/> Use as my default</label>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="First Name" value={delivery.firstName} onChange={setDField('firstName')} error={deliveryErrors.firstName} placeholder="Juan"/>
               <Field label="Last Name" value={delivery.lastName} onChange={setDField('lastName')} error={deliveryErrors.lastName} placeholder="Dela Cruz"/>
             </div>
             <AddressPicker lat={delivery.lat} lng={delivery.lng} onPick={(f) => setDelivery((d) => ({ ...d, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null)) }))}/>
             <Field label="Street Address" value={delivery.address} onChange={setDField('address')} error={deliveryErrors.address} placeholder="123 Rizal Street, Barangay San Juan"/>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Field label="City" value={delivery.city} onChange={setDField('city')} error={deliveryErrors.city} placeholder="Lipa City"/>
               <Field label="Province" value={delivery.province} onChange={setDField('province')} error={deliveryErrors.province} placeholder="Batangas"/>
               <Field label="Zip Code" value={delivery.zipCode} onChange={setDField('zipCode')} error={deliveryErrors.zipCode} placeholder="4217"/>

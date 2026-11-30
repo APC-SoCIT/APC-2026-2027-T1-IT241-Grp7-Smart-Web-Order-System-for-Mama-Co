@@ -15,7 +15,7 @@ export default function StaffInquiries() {
         inq.email.toLowerCase().includes(search.toLowerCase()) ||
         inq.id.toLowerCase().includes(search.toLowerCase()));
     const newCount = inquiries.filter((i) => i.status === 'new').length;
-    return (<div className="p-6">
+    return (<div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="mb-1">Customer Inquiries</h1>
         <p className="text-gray-500">
@@ -44,7 +44,7 @@ export default function StaffInquiries() {
                 setExpandedId(expandedId === inq.id ? null : inq.id);
                 if (inq.status === 'new')
                     updateInquiryStatus(inq.id, 'read');
-            }} className="w-full flex items-center gap-4 px-6 py-4 text-left hover:bg-gray-50 transition-colors">
+            }} className="w-full flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 text-left hover:bg-gray-50 transition-colors">
                 <div className="w-10 h-10 rounded-full bg-[#2C5F4F] text-white flex items-center justify-center font-bold shrink-0">
                   {inq.name.charAt(0).toUpperCase()}
                 </div>
@@ -53,7 +53,7 @@ export default function StaffInquiries() {
                     <span className="font-semibold text-gray-800">{inq.name}</span>
                     <span className="text-xs text-gray-400 font-mono">{inq.id}</span>
                   </div>
-                  <div className="text-sm text-gray-500">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</div>
+                  <div className="text-sm text-gray-500 break-all">{inq.email}{inq.phone ? ` · ${inq.phone}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-xs text-gray-400 hidden sm:block">{inq.date}</span>
@@ -64,11 +64,11 @@ export default function StaffInquiries() {
                 </div>
               </button>
 
-              {expandedId === inq.id && (<div className="border-t border-gray-100 px-6 py-5 bg-gray-50">
+              {expandedId === inq.id && (<div className="border-t border-gray-100 px-4 sm:px-6 py-5 bg-gray-50">
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Message</p>
                   <p className="text-gray-800 whitespace-pre-wrap leading-relaxed mb-5">{inq.message}</p>
 
-                  <div className="flex items-center gap-2 pt-4 border-t border-gray-200">
+                  <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-gray-200">
                     <span className="text-sm text-gray-500 mr-1">Mark as:</span>
                     {['new', 'read', 'replied', 'closed'].map((s) => (<button key={s} onClick={() => updateInquiryStatus(inq.id, s)} className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors capitalize ${inq.status === s
                         ? STATUS_STYLES[s] + ' ring-2 ring-offset-1 ring-current'

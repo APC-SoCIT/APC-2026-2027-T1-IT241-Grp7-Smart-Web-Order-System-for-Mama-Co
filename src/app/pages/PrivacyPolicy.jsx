@@ -22,7 +22,7 @@ export default function PrivacyPolicy() {
           Back
         </button>
 
-        <div className="bg-white rounded-lg shadow-sm p-8">
+        <div className="bg-white rounded-lg shadow-sm p-5 sm:p-8">
           {/* Header */}
           <div className="flex items-center gap-3 mb-6">
             <div className="bg-[#2C5F4F] p-3 rounded-lg">

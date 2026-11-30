@@ -263,8 +263,8 @@ export default function AdminInventory() {
     const inputCls = (id) => `w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5F4F] ${formErrors[id] ? 'border-red-400 bg-red-50' : 'border-gray-300'}`;
 
     return (
-        <div className="p-6">
-            <div className="flex items-center justify-between mb-6">
+        <div className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                 <div>
                     <h1 className="mb-1 text-2xl font-bold">Inventory Tracker</h1>
                     <p className="text-gray-600">Monitor and manage your stock levels</p>
@@ -280,17 +280,17 @@ export default function AdminInventory() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
                 {[
                     { label: 'Total Items', value: statusCounts.all, color: 'text-[#2C5F4F]', bg: 'bg-blue-100', icon: <Package className="w-6 h-6 text-blue-600" /> },
                     { label: 'In Stock', value: statusCounts['in-stock'], color: 'text-green-600', bg: 'bg-green-100', icon: <Package className="w-6 h-6 text-green-600" /> },
                     { label: 'Low Stock', value: statusCounts['low-stock'], color: 'text-yellow-600', bg: 'bg-yellow-100', icon: <TrendingDown className="w-6 h-6 text-yellow-600" /> },
                     { label: 'Out of Stock', value: statusCounts['out-of-stock'], color: 'text-red-600', bg: 'bg-red-100', icon: <AlertTriangle className="w-6 h-6 text-red-600" /> },
                 ].map((s) => (
-                    <div key={s.label} className="bg-white rounded-lg shadow-sm p-6">
+                    <div key={s.label} className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
                         <div className={`${s.bg} p-3 rounded-lg w-fit mb-2`}>{s.icon}</div>
                         <p className="text-gray-600 text-sm mb-1">{s.label}</p>
-                        <p className={`text-3xl font-bold ${s.color}`}>{loading ? '-' : s.value}</p>
+                        <p className={`text-2xl xl:text-3xl font-bold ${s.color}`}>{loading ? '-' : s.value}</p>
                     </div>
                 ))}
             </div>
@@ -317,18 +317,18 @@ export default function AdminInventory() {
 
             <div className="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left">
+                    <table className="w-full text-left whitespace-nowrap">
                         <thead className="bg-gray-50 border-b">
                             <tr>
-                                <th className="py-4 px-6 font-medium text-gray-600">Item ID</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Name</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Category</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Stock Level</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Min / Max</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Supplier</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Last Restocked</th>
-                                <th className="py-4 px-6 font-medium text-gray-600">Status</th>
-                                <th className="py-4 px-6 font-medium text-gray-600 text-right">Actions</th>
+                                <th className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Item ID</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Name</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Category</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Stock Level</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Min / Max</th>
+                                <th className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Supplier</th>
+                                <th className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Last Restocked</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600">Status</th>
+                                <th className="py-3 sm:py-4 px-3 sm:px-6 font-medium text-gray-600 text-right sticky right-0 bg-gray-50">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -350,14 +350,14 @@ export default function AdminInventory() {
                                     const pct = (item.current_stock / item.max_stock) * 100;
                                     return (
                                         <tr key={item.id} className="border-b hover:bg-gray-50 transition-colors">
-                                            <td className="py-4 px-6 font-medium text-sm text-gray-500">{item.id.slice(0, 8)}...</td>
-                                            <td className="py-4 px-6 font-medium">{item.name}</td>
-                                            <td className="py-4 px-6">
+                                            <td className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 font-medium text-sm text-gray-500">{item.id.slice(0, 8)}...</td>
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6 font-medium">{item.name}</td>
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6">
                                                 <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${item.category === 'Ingredients' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}`}>
                                                     {item.category}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6">
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6">
                                                 <div className="space-y-1.5 min-w-[120px]">
                                                     <div className="flex items-center justify-between text-sm">
                                                         <span className="font-medium">{item.current_stock} {item.unit}</span>
@@ -368,17 +368,17 @@ export default function AdminInventory() {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="py-4 px-6 text-sm text-gray-600">
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">
                                                 {item.min_stock} / {item.max_stock} {item.unit}
                                             </td>
-                                            <td className="py-4 px-6 text-sm text-gray-600">{item.supplier || '-'}</td>
-                                            <td className="py-4 px-6 text-sm text-gray-600">{item.last_restocked || '-'}</td>
-                                            <td className="py-4 px-6">
+                                            <td className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{item.supplier || '-'}</td>
+                                            <td className="hidden md:table-cell py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{item.last_restocked || '-'}</td>
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6">
                                                 <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
                                                     {item.status.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 text-right">
+                                            <td className="py-3 sm:py-4 px-3 sm:px-6 text-right sticky right-0 bg-white">
                                                 <div className="flex items-center justify-end gap-1">
                                                     <button disabled={updatingId === item.id} onClick={() => increaseStock(item)} className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-40" title={`Add stock (Max: ${item.max_stock})`}>
                                                         <Plus className="w-4 h-4" />
@@ -427,7 +427,7 @@ export default function AdminInventory() {
                             {field('supplier', 'Supplier *', <input type="text" value={form.supplier} onChange={(e) => { setForm({ ...form, supplier: e.target.value }); setFormErrors(p => ({ ...p, supplier: undefined })); }} placeholder="e.g. Baker's Choice" className={inputCls('supplier')} />)}
                             {field('unit', 'Unit *', <input type="text" value={form.unit} onChange={(e) => { setForm({ ...form, unit: e.target.value }); setFormErrors(p => ({ ...p, unit: undefined })); }} placeholder="e.g. kg, pcs, L, sets, boxes" className={inputCls('unit')} />)}
 
-                            <div className="grid grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 {field('current_stock', 'Starting Stock *', <input type="number" min="0" value={form.current_stock} onChange={(e) => { setForm({ ...form, current_stock: e.target.value }); setFormErrors(p => ({ ...p, current_stock: undefined })); }} placeholder="0" className={inputCls('current_stock')} />)}
                                 {field('min_stock', 'Min Stock *', <input type="number" min="0" value={form.min_stock} onChange={(e) => { setForm({ ...form, min_stock: e.target.value }); setFormErrors(p => ({ ...p, min_stock: undefined, max_stock: undefined })); }} placeholder="0" className={inputCls('min_stock')} />)}
                                 {field('max_stock', 'Max Stock *', <input type="number" min="1" value={form.max_stock} onChange={(e) => { setForm({ ...form, max_stock: e.target.value }); setFormErrors(p => ({ ...p, max_stock: undefined })); }} placeholder="100" className={inputCls('max_stock')} />)}

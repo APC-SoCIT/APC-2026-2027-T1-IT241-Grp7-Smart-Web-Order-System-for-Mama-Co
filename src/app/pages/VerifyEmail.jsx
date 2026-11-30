@@ -106,7 +106,7 @@ export default function VerifyEmail() {
     if (!hasPending && linkResult) {
         const ok = linkResult.kind === 'confirmed';
         return (<div className="min-h-screen flex items-center justify-center py-12 px-4 bg-gray-50">
-          <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md text-center space-y-4">
+          <div className="max-w-md w-full bg-white p-5 sm:p-8 rounded-lg shadow-md text-center space-y-4">
             <div className="flex justify-center">
               <div className={`${ok ? 'bg-green-600' : 'bg-red-500'} p-3 rounded-full`}>
                 {ok ? <CheckCircle2 className="w-8 h-8 text-white"/> : <AlertTriangle className="w-8 h-8 text-white"/>}
@@ -136,14 +136,14 @@ export default function VerifyEmail() {
               <MailCheck className="w-8 h-8 text-white"/>
             </div>
           </div>
-          <h2 className="text-4xl font-bold mb-2">Check Your Email</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-2">Check Your Email</h2>
           <p className="text-gray-600">
             We sent a confirmation email to <span className="font-semibold text-gray-900 break-all">{email}</span>.
             {isLogin ? ' Confirm it to finish signing in.' : ' Confirm it to create your account.'}
           </p>
         </div>
 
-        <div className="bg-white p-8 rounded-lg shadow-md space-y-6">
+        <div className="bg-white p-5 sm:p-8 rounded-lg shadow-md space-y-6">
           <div className="flex items-start gap-3 text-sm text-gray-700 bg-[#FBF6EA] rounded-md p-4">
             <Loader2 className="w-5 h-5 text-[#B8923A] animate-spin shrink-0 mt-0.5"/>
             <p>

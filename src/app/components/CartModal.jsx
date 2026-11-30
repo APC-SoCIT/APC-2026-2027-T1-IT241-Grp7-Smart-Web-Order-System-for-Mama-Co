@@ -14,20 +14,20 @@ export default function CartModal({ isOpen, onClose }) {
       <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose}></div>
 
       {/* Cart Sidebar */}
-      <div className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-xl z-50 flex flex-col">
+      <div className="fixed right-0 top-0 h-dvh w-full max-w-md bg-white shadow-xl z-50 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-6 h-6"/>
             <h2 className="text-2xl font-bold">Shopping Cart</h2>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <button onClick={onClose} aria-label="Close cart" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
             <X className="w-6 h-6"/>
           </button>
         </div>
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {items.length === 0 ? (<div className="flex flex-col items-center justify-center h-full text-center">
               <ShoppingBag className="w-16 h-16 text-gray-300 mb-4"/>
               <p className="text-gray-500 text-lg">Your cart is empty</p>
@@ -45,21 +45,21 @@ export default function CartModal({ isOpen, onClose }) {
                     </p>
 
                     {/* Quantity Controls */}
-                    <div className="flex items-center gap-3 mt-3">
-                      <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="p-1 hover:bg-gray-200 rounded transition-colors">
+                    <div className="flex items-center gap-1 mt-3">
+                      <button onClick={() => updateQuantity(item.id, item.quantity - 1)} aria-label="Decrease quantity" className="p-2 hover:bg-gray-200 rounded transition-colors">
                         <Minus className="w-4 h-4"/>
                       </button>
                       <span className="w-8 text-center font-medium">
                         {item.quantity}
                       </span>
-                      <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="p-1 hover:bg-gray-200 rounded transition-colors">
+                      <button onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="Increase quantity" className="p-2 hover:bg-gray-200 rounded transition-colors">
                         <Plus className="w-4 h-4"/>
                       </button>
                     </div>
                   </div>
 
                   <div className="flex flex-col items-end justify-between">
-                    <button onClick={() => removeItem(item.id)} className="text-red-500 hover:text-red-700 transition-colors">
+                    <button onClick={() => removeItem(item.id)} aria-label="Remove item" className="p-2 -m-2 text-red-500 hover:text-red-700 transition-colors">
                       <X className="w-5 h-5"/>
                     </button>
                     <p className="font-bold">
@@ -75,7 +75,7 @@ export default function CartModal({ isOpen, onClose }) {
         </div>
 
         {/* Footer */}
-        {items.length > 0 && (<div className="border-t p-6 space-y-4">
+        {items.length > 0 && (<div className="border-t p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 space-y-4">
             <div className="flex justify-between text-xl font-bold">
               <span>Total:</span>
               <span className="text-[#D4A843]">₱ {totalPrice}</span>
