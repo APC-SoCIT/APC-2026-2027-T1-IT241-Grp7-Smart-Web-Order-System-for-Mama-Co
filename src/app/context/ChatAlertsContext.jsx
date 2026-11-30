@@ -57,7 +57,8 @@ function playDing() {
     });
 }
 
-export function ChatAlertsProvider({ children }) {
+// basePath: '/admin' or '/staff' (where the toast's "Open" button takes you)
+export function ChatAlertsProvider({ children, basePath = '/admin' }) {
     const navigate = useNavigate();
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -86,7 +87,7 @@ export function ChatAlertsProvider({ children }) {
         const key = conversationKey(latest);
         const preview = String(latest.text || '').slice(0, 90);
         const more = newMsgs.length > 1 ? ` (+${newMsgs.length - 1} more)` : '';
-        const openChat = () => navigate(`/admin/chats?c=${encodeURIComponent(key)}`);
+        const openChat = () => navigate(`${basePath}/chats?c=${encodeURIComponent(key)}`);
         window.__lastChatPing = { at: Date.now(), count: newMsgs.length, who };
 
         playDing();
@@ -101,7 +102,7 @@ export function ChatAlertsProvider({ children }) {
                 n.onclick = () => { window.focus(); openChat(); n.close(); };
             } catch {}
         }
-    }, [navigate]);
+    }, [navigate, basePath]);
 
     const load = useCallback(async () => {
         if (inFlight.current) return;
@@ -221,6 +222,6 @@ export function ChatAlertsProvider({ children }) {
 
 export function useChatAlerts() {
     const ctx = useContext(ChatAlertsContext);
-    if (!ctx) throw new Error('useChatAlerts must be used inside ChatAlertsProvider (AdminLayout)');
+    if (!ctx) throw new Error('useChatAlerts must be used inside ChatAlertsProvider (AdminLayout / StaffLayout)');
     return ctx;
 }

@@ -40,7 +40,8 @@ export default function Login() {
                 return;
             }
             if (result.success) {
-                toast.success('Welcome back!');
+                toast.dismiss('auth-logout');
+                toast.success('Welcome back!', { id: 'auth-login' });
                 const userRole = result.role || (result.user && result.user.role);
                 handleLoginWithRole(userRole);
             }

@@ -7,7 +7,6 @@ import CartModal from './CartModal';
 import Chatbot from './Chatbot';
 import PrivacyConsentModal from './PrivacyConsentModal';
 import CookieBanner from './CookieBanner';
-import { toast } from 'sonner';
 import logoImage from '../../imports/Gemini_Generated_Image_p60lg7p60lg7p60l-removebg-preview__1_.png';
 export default function Layout() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -57,7 +56,6 @@ export default function Layout() {
     const handleLogout = () => {
         logout();
         setUserDropdownOpen(false);
-        toast.success('Logged out successfully');
         navigate('/');
     };
     return (<div className="min-h-screen bg-white">

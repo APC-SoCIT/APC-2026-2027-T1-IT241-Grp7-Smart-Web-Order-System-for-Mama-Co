@@ -64,7 +64,8 @@ export default function AccountPage() {
             return;
         }
         if (res?.success) {
-            toast.success(`Welcome back${res.user?.name ? ', ' + res.user.name : ''}!`);
+            toast.dismiss('auth-logout');
+            toast.success(`Welcome back${res.user?.name ? ', ' + res.user.name : ''}!`, { id: 'auth-login' });
             if (res.role === 'admin') {
                 navigate('/admin');
             } else if (res.role === 'staff') {

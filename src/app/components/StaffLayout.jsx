@@ -1,26 +1,35 @@
 import { useState } from 'react';
 import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, ShoppingCart, MessageSquare, Archive, LogOut, Menu, X, Home, Package, CircleUserRound, Cake, } from 'lucide-react';
-import { toast } from 'sonner';
+import { LayoutDashboard, ShoppingCart, MessageSquare, MessageCircle, Archive, LogOut, Menu, X, Home, Package, CircleUserRound, Cake, } from 'lucide-react';
+import { ChatAlertsProvider, useChatAlerts } from '../context/ChatAlertsContext';
+import UnreadBadge from './UnreadBadge';
 import logoImage from '../../imports/Gemini_Generated_Image_p60lg7p60lg7p60l-removebg-preview__1_.png';
 export default function StaffLayout() {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const { user, logout, isAdmin, isStaff } = useAuth();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const handleLogout = () => {
-        logout();
-        toast.success('Logged out successfully');
-        navigate('/account');
-    };
+    const { isAdmin, isStaff } = useAuth();
     if (!isStaff && !isAdmin) {
         return <Navigate to="/account" replace/>;
     }
+    // Chat alerts run on every staff page, so staff are "pinged" about new customer chats anywhere.
+    return (<ChatAlertsProvider basePath="/staff">
+      <StaffShell />
+    </ChatAlertsProvider>);
+}
+function StaffShell() {
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const { user, logout, isAdmin } = useAuth();
+    const { totalUnread } = useChatAlerts();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const handleLogout = () => {
+        logout(); // shows the single "Logged out" pop-up
+        navigate('/account');
+    };
     const navItems = [
         { path: '/staff', icon: LayoutDashboard, label: 'Dashboard' },
         { path: '/staff/orders', icon: ShoppingCart, label: 'Orders' },
         { path: '/staff/inquiries', icon: MessageSquare, label: 'Inquiries' },
+        { path: '/staff/chats', icon: MessageCircle, label: 'Chat Monitor' },
         { path: '/staff/products', icon: Package, label: 'Manage Products' },
         { path: '/staff/inventory', icon: Archive, label: 'Inventory' },
         { path: '/staff/designs', icon: Cake, label: 'Design Requests' },
@@ -37,8 +46,9 @@ export default function StaffLayout() {
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle menu" className="lg:hidden p-2 -ml-2 text-white hover:text-[#D4A843] transition-colors">
+              <button onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle menu" className="relative lg:hidden p-2 -ml-2 text-white hover:text-[#D4A843] transition-colors">
                 {sidebarOpen ? <X className="w-6 h-6"/> : <Menu className="w-6 h-6"/>}
+                {totalUnread > 0 && !sidebarOpen && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[#1F4437]"/>}
               </button>
               <img src={logoImage} alt="Fat Mama" className="h-10 sm:h-12 w-auto object-contain"/>
               <div>
@@ -88,6 +98,7 @@ export default function StaffLayout() {
                     : 'text-gray-700 hover:bg-gray-100 hover:text-[#2C5F4F]'}`}>
                   <Icon className="w-5 h-5"/>
                   <span className="font-medium">{item.label}</span>
+                  {item.path === '/staff/chats' && <UnreadBadge count={totalUnread} onDark={active}/>}
                 </Link>);
         })}
           </nav>

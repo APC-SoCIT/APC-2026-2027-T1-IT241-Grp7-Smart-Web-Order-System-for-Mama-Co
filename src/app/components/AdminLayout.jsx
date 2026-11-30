@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Outlet, Link, Navigate, useNavigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { LayoutDashboard, Package, ShoppingCart, Users, TrendingUp, Archive, LogOut, Menu, X, Home, UserCog, CircleUserRound, Cake, MessageCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import logoImage from '../../imports/Gemini_Generated_Image_p60lg7p60lg7p60l-removebg-preview__1_.png';
 import { ChatAlertsProvider, useChatAlerts } from '../context/ChatAlertsContext';
+import UnreadBadge from './UnreadBadge';
 export default function AdminLayout() {
     const { isAdmin } = useAuth();
     if (!isAdmin) {
@@ -15,15 +15,6 @@ export default function AdminLayout() {
       <AdminShell />
     </ChatAlertsProvider>);
 }
-function UnreadBadge({ count, onGold }) {
-    if (!count) return null;
-    return (<span className="ml-auto flex items-center gap-1.5">
-      <span className={`w-2 h-2 rounded-full ${onGold ? 'bg-white' : 'bg-red-500'}`}/>
-      <span className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${onGold ? 'bg-white text-red-600' : 'bg-red-500 text-white'}`}>
-        {count > 99 ? '99+' : count}
-      </span>
-    </span>);
-}
 function AdminShell() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const { user, logout } = useAuth();
@@ -31,8 +22,7 @@ function AdminShell() {
     const navigate = useNavigate();
     const location = useLocation();
     const handleLogout = () => {
-        logout();
-        toast.success('Logged out successfully');
+        logout(); // shows the single "Logged out" pop-up
         navigate('/account');
     };
     const navItems = [
@@ -110,7 +100,7 @@ function AdminShell() {
                   `}>
                   <Icon className="w-5 h-5"/>
                   <span className="font-medium">{item.label}</span>
-                  {item.path === '/admin/chats' && <UnreadBadge count={totalUnread} onGold={active}/>}
+                  {item.path === '/admin/chats' && <UnreadBadge count={totalUnread} onDark={active}/>}
                 </Link>);
         })}
           </nav>

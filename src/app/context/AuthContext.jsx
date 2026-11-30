@@ -372,7 +372,7 @@ export function AuthProvider({ children }) {
                     };
                     setUser(u);
                     saveLocalCustomer(u);
-                    toast.success('Email verified, and your account has been created!');
+                    toast.success('Email verified, and your account has been created!', { id: 'auth-login' });
                     return { success: true, user: u, role: 'customer' };
                 }
                 if (error) {
@@ -405,7 +405,7 @@ export function AuthProvider({ children }) {
         } catch {}
 
         setUser(newCustomerObj);
-        toast.success('Email verified, and your account has been created!');
+        toast.success('Email verified, and your account has been created!', { id: 'auth-login' });
         return { success: true, user: newCustomerObj, role: 'customer' };
     };
 
@@ -430,7 +430,8 @@ export function AuthProvider({ children }) {
             saveLocalCustomer(u);
             setUser(u);
             clearPendingVerification();
-            toast.success('Email verified! Welcome back.');
+            toast.dismiss('auth-logout');
+            toast.success('Email verified! Welcome back.', { id: 'auth-login' });
             return { success: true, user: u, role: u.role || 'customer' };
         } finally {
             finishingRef.current = false;
@@ -525,9 +526,11 @@ export function AuthProvider({ children }) {
         return { success: false, needsVerification: res.success, email: cleanEmail };
     };
 
+    // The only "logged out" pop-up in the app (layouts must not show their own).
     const logout = () => {
         setUser(null);
-        toast.success("Logged out successfully");
+        toast.dismiss('auth-login');
+        toast.success("Logged out successfully", { id: 'auth-logout' });
     };
 
     const updateUser = async (updates) => {

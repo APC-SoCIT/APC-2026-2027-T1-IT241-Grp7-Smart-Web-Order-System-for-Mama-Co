@@ -292,10 +292,10 @@ export default function ProfilePage() {
               <h1 className="text-xl font-bold text-gray-800 leading-tight">{user?.name}</h1>
               <p className="text-gray-500 text-sm">{user?.email}</p>
             </div>
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-white ${meta.bg}`}>
+            {role !== 'user' && (<span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-white ${meta.bg}`}>
               <RoleIcon className="w-3 h-3"/>
               {meta.label}
-            </span>
+            </span>)}
           </div>
         </div>
       </div>
@@ -346,13 +346,14 @@ export default function ProfilePage() {
 
             <Field label="Email Address" value={user?.email || ''} disabled hint="Email cannot be changed"/>
 
-            <div>
+            {/* Account type is shown to admin and staff only, not to customers */}
+            {role !== 'user' && (<div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Account Type</label>
               <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-white ${meta.bg}`}>
                 <RoleIcon className="w-4 h-4"/>
                 {meta.label}
               </div>
-            </div>
+            </div>)}
 
             <div className="flex justify-end pt-1">
               <button onClick={handleSaveInfo} className="flex items-center gap-2 px-6 py-2.5 bg-[#D4A843] hover:bg-[#B8923A] text-white rounded-lg font-medium transition-colors">

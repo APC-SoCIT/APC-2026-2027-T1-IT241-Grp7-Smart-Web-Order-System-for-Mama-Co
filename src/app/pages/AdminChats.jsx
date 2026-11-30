@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { MessageCircle, RefreshCw, Search, User, Bot, Trash2, LayoutGrid, List, X, CheckCheck, Volume2, VolumeX, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 import { useChatAlerts, isLive } from '../context/ChatAlertsContext';
+import { useAuth } from '../context/AuthContext';
 
 const VIEW_KEY = 'fatmama-chat-view';
 
@@ -62,6 +63,7 @@ const CountBadge = ({ n }) => (n > 0 ? (<span className="min-w-[20px] h-5 px-1.5
 
 export default function AdminChats() {
     const { conversations, unreadByKey, totalUnread, markRead, markAllRead, pingOn, setPingOn, loading, error, lastUpdated, refresh } = useChatAlerts();
+    const { isAdmin } = useAuth(); // only admins may delete chat history (staff can read)
     const [view, setViewState] = useState(() => {
         try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'split'; } catch { return 'split'; }
     });
@@ -129,7 +131,7 @@ export default function AdminChats() {
           </div>
         </div>
         <div className="flex gap-1 shrink-0">
-          <button onClick={() => deleteConversation(c)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg" title="Delete chats" aria-label="Delete chats"><Trash2 className="w-4 h-4"/></button>
+          {isAdmin && <button onClick={() => deleteConversation(c)} className="p-2 text-red-500 hover:bg-red-50 rounded-lg" title="Delete chats" aria-label="Delete chats"><Trash2 className="w-4 h-4"/></button>}
           {onClose && <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg" aria-label="Close"><X className="w-4 h-4"/></button>}
         </div>
       </div>);

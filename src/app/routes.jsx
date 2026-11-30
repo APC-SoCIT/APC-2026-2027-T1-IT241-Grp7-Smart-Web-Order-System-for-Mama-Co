@@ -80,6 +80,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("./pages/StaffInquiries").then((m) => ({ Component: m.default })),
             },
             {
+                path: "chats",
+                lazy: () => import("./pages/AdminChats").then((m) => ({ Component: m.default })),
+            },
+            {
                 path: "inventory",
                 lazy: () => import("./pages/StaffInventory").then((m) => ({ Component: m.default })),
             },
