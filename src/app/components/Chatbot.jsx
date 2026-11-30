@@ -102,13 +102,25 @@ export default function Chatbot() {
         if (has('account', 'sign up', 'signup', 'register', 'login', 'log in', 'verify')) {
             return "Create an account on the Account page with your first name, last name, email and password, then confirm your email using the link we send you.";
         }
+        if (has('who made', 'who built', 'who created', 'developer', 'website made', 'this website', 'this system')) {
+            return "This website, the Smart Web Order System for Mama & Co., was built as a student project by APC IT241 Group 7: Nathaniel Villaflor, Ashton Brian Garcia, John Carlo Baracena and Charlize Jacee Garcia.";
+        }
+        if (has('owner', 'founder', 'who owns', 'may-ari')) {
+            return "Mama & Co (formerly Fat Mama) was founded by Teodoro \"TJ\" Lamang Jr. together with his family. You can read more on our Our Story page.";
+        }
+        if (has('ben & mama', 'ben and mama', '15th street', 'tikim takam', 'urbanica', 'brand')) {
+            return "Mama & Co is a multi-brand food company. Besides Fat Mama, its concepts include Ben & Mama (comfort food, with our first dine-in restaurant), 15th Street Kitchen, Tikim Takam and Urbanica.";
+        }
+        if (has('story', 'history', 'start', 'began', 'about', 'since')) {
+            return "Fat Mama began in 2020, during the pandemic, as a home-based baking concept in Lipa City, starting with foil cakes and dream cakes. It has since grown into Mama & Co, a multi-brand food company. Read the full story on our Our Story page!";
+        }
         if (has('thank', 'salamat')) {
             return "You're very welcome! Let me know if you have any other questions about Fat Mama. 😊";
         }
         if (/\b(hi|hello|hey|good (morning|afternoon|evening))\b/.test(m)) {
             return "Hello! Welcome to Fat Mama! Ask me about our menu, store hours, location, delivery, payment or custom cakes.";
         }
-        return "Sorry, I can only help with questions about Fat Mama — our menu, orders, delivery, custom cakes, hours and location. 😊";
+        return "Sorry, I can only help with questions about Fat Mama and this website — like our menu, orders, custom cakes, hours, location, or our story. 😊";
     };
 
     // Asks the AI assistant (server: api/chat). Returns null if it isn't available.
@@ -187,7 +199,7 @@ export default function Chatbot() {
               </div>
               <div>
                 <h3 className="font-bold text-white text-base">Fat Mama Assistant</h3>
-                <p className="text-xs text-amber-100">AI assistant • Fat Mama questions only</p>
+                <p className="text-xs text-amber-100">AI assistant • Fat Mama &amp; website questions</p>
               </div>
             </div>
             <button onClick={() => { sessionStorage.setItem('fatmama-chat-greeted', '1'); setIsOpen(false); }} className="hover:bg-[#B8923A] p-1 rounded transition-colors">
