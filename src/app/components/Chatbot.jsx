@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, ZoomIn, ZoomOut } from 'lucide-react';
 import { useLocation } from 'react-router';
 import chatbotIcon from '../../imports/image-13.png';
 import { supabase } from '../../lib/supabase';
@@ -38,6 +38,20 @@ export default function Chatbot() {
         }
     };
     const [isOpen, setIsOpen] = useState(false);
+    // "Magnify" mode: bigger window and text, remembered on this device.
+    const [large, setLarge] = useState(() => {
+        try { return localStorage.getItem('fatmama-chat-large') === '1'; } catch { return false; }
+    });
+    const toggleLarge = () => {
+        setLarge((v) => {
+            try { localStorage.setItem('fatmama-chat-large', v ? '0' : '1'); } catch {}
+            return !v;
+        });
+    };
+    const closeChat = () => {
+        sessionStorage.setItem('fatmama-chat-greeted', '1');
+        setIsOpen(false);
+    };
     useEffect(() => {
         // greet visitors once per browser session; after that the assistant stays closed until they click it
         if (location.pathname === '/' && !sessionStorage.getItem('fatmama-chat-greeted')) {
@@ -139,8 +153,9 @@ export default function Chatbot() {
             return null;
         }
     };
-    const handleSend = async () => {
-        const sentText = inputValue.trim();
+    // Sends the typed message, or `preset` text (used by the quick-question pills).
+    const handleSend = async (preset) => {
+        const sentText = (typeof preset === 'string' ? preset : inputValue).trim();
         if (!sentText || isTyping)
             return;
         const userMessage = {
@@ -180,48 +195,66 @@ export default function Chatbot() {
         "How much is delivery?",
         "How do I order a custom cake?",
     ];
-    const handleQuickQuestion = (question) => {
-        setInputValue(question);
-    };
+    // Normal vs. magnified ("large") sizes for the window and its text.
+    const s = large
+        ? {
+            panel: 'h-[calc(100dvh-7rem)] sm:w-[440px] sm:h-[640px]',
+            title: 'text-base', subtitle: 'text-sm', avatar: 'w-11 h-11',
+            text: 'text-base sm:text-lg', time: 'text-xs', bubble: 'px-4 py-3',
+            pill: 'text-sm px-3.5 py-1.5', input: 'text-base sm:text-lg py-3', send: 'w-12 h-12', icon: 'w-5 h-5', footer: 'text-xs',
+        }
+        : {
+            panel: 'h-[min(520px,calc(100dvh-7rem))] sm:w-[340px] sm:h-[480px]',
+            title: 'text-sm', subtitle: 'text-[11px]', avatar: 'w-9 h-9',
+            text: 'text-sm', time: 'text-[11px]', bubble: 'px-3.5 py-2.5',
+            pill: 'text-xs px-3 py-1', input: 'text-sm py-2.5', send: 'w-10 h-10', icon: 'w-4 h-4', footer: 'text-[11px]',
+        };
     return (<>
-      {/* Chat Button */}
-      {!isOpen && (<button onClick={() => setIsOpen(true)} className="fixed bottom-6 right-6 bg-[#D4A843] hover:bg-[#B8923A] text-white rounded-full shadow-lg transition-all hover:scale-110 z-40 overflow-hidden w-16 h-16 flex items-center justify-center">
-          <img src={chatbotIcon} alt="Chat" className="w-full h-full object-cover"/>
-        </button>)}
+      {/* Launcher: the Fat Mama chat icon when closed, a close (X) button when open */}
+      <button onClick={() => (isOpen ? closeChat() : setIsOpen(true))} aria-label={isOpen ? 'Close chat' : 'Open chat'} className={`fixed bottom-5 right-5 w-14 h-14 rounded-full shadow-lg z-40 overflow-hidden flex items-center justify-center transition-all hover:scale-105 ${isOpen ? 'bg-[#D4A843] hover:bg-[#B8923A] text-white' : 'bg-[#D4A843]'}`}>
+        {isOpen ? <X className="w-6 h-6"/> : <img src={chatbotIcon} alt="Chat" className="w-full h-full object-cover"/>}
+      </button>
 
-      {/* Chat Window */}
-      {isOpen && (<div className="fixed inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-6 sm:right-6 w-auto sm:w-[380px] h-[calc(100dvh-1rem)] sm:h-[600px] sm:max-h-[calc(100dvh-3rem)] bg-white rounded-lg shadow-2xl flex flex-col z-50 border border-gray-200">
+      {/* Chat Window (sits above the launcher) */}
+      {isOpen && (<div role="dialog" aria-label="Fat Mama Assistant chat" className={`fixed inset-x-3 sm:inset-x-auto sm:right-5 bottom-[5.5rem] max-h-[calc(100dvh-7rem)] ${s.panel} bg-white rounded-2xl shadow-2xl flex flex-col z-50 border border-gray-200 overflow-hidden`}>
           {/* Header */}
-          <div className="bg-[#D4A843] text-white p-4 rounded-t-lg flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-white rounded-full overflow-hidden w-10 h-10 flex items-center justify-center">
-                <img src={chatbotIcon} alt="Mama & Co." className="w-full h-full object-cover"/>
+          <div className="bg-[#D4A843] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`bg-white rounded-full overflow-hidden ${s.avatar} shrink-0`}>
+                <img src={chatbotIcon} alt="" className="w-full h-full object-cover"/>
               </div>
-              <div>
-                <h3 className="font-bold text-white text-base">Fat Mama Assistant</h3>
-                <p className="text-xs text-amber-100">AI assistant • Fat Mama &amp; website questions</p>
+              <div className="min-w-0">
+                <h3 className={`font-semibold text-white leading-tight truncate ${s.title}`}>Fat Mama Assistant</h3>
+                <p className={`text-amber-50 flex items-center gap-1.5 ${s.subtitle}`}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-300"/>Typically replies instantly
+                </p>
               </div>
             </div>
-            <button onClick={() => { sessionStorage.setItem('fatmama-chat-greeted', '1'); setIsOpen(false); }} className="hover:bg-[#B8923A] p-1 rounded transition-colors">
-              <X className="w-5 h-5"/>
-            </button>
+            <div className="flex items-center shrink-0">
+              <button onClick={toggleLarge} aria-pressed={large} aria-label={large ? 'Make text smaller' : 'Make text bigger'} title={large ? 'Make text smaller' : 'Make text bigger'} className="p-2 rounded-lg hover:bg-[#B8923A] transition-colors">
+                {large ? <ZoomOut className="w-5 h-5"/> : <ZoomIn className="w-5 h-5"/>}
+              </button>
+              <button onClick={closeChat} aria-label="Close chat" title="Close chat" className="p-2 rounded-lg hover:bg-[#B8923A] transition-colors">
+                <X className="w-5 h-5"/>
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50">
             {messages.map((message) => (<div key={message.id} className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] p-3 rounded-lg ${message.sender === 'user'
-                    ? 'bg-[#D4A843] text-white'
-                    : 'bg-white text-gray-800 border border-gray-200'}`}>
-                  <p className="text-sm whitespace-pre-wrap break-words">{message.text}</p>
-                  <p className={`text-xs mt-1 ${message.sender === 'user' ? 'text-amber-100' : 'text-gray-400'}`}>
+                <div className={`max-w-[85%] rounded-2xl ${s.bubble} ${message.sender === 'user'
+                    ? 'bg-[#D4A843] text-white rounded-br-md'
+                    : 'bg-white text-gray-800 border border-gray-200 rounded-bl-md'}`}>
+                  <p className={`whitespace-pre-wrap break-words leading-relaxed ${s.text}`}>{message.text}</p>
+                  <p className={`mt-1 ${s.time} ${message.sender === 'user' ? 'text-amber-100' : 'text-gray-400'}`}>
                     {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
               </div>))}
 
             {isTyping && (<div className="flex justify-start">
-                <div className="bg-white text-gray-800 p-3 rounded-lg border border-gray-200">
+                <div className="bg-white px-4 py-3 rounded-2xl rounded-bl-md border border-gray-200">
                   <div className="flex gap-1">
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
                     <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
@@ -229,27 +262,25 @@ export default function Chatbot() {
                   </div>
                 </div>
               </div>)}
+
+            {/* Quick questions (outlined pills; tapping one sends it) */}
+            {messages.length <= 1 && !isTyping && (<div className="flex flex-wrap gap-2 pt-1">
+                {quickQuestions.map((question) => (<button key={question} onClick={() => handleSend(question)} className={`border border-[#D4A843]/60 text-[#B8923A] bg-white hover:bg-amber-50 rounded-full transition-colors ${s.pill}`}>
+                    {question}
+                  </button>))}
+              </div>)}
             <div ref={messagesEndRef}/>
           </div>
 
-          {/* Quick Questions */}
-          {messages.length <= 1 && (<div className="p-4 border-t bg-white">
-              <p className="text-xs text-gray-500 mb-2">Quick questions:</p>
-              <div className="flex flex-wrap gap-2">
-                {quickQuestions.map((question, index) => (<button key={index} onClick={() => handleQuickQuestion(question)} className="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-full transition-colors">
-                    {question}
-                  </button>))}
-              </div>
-            </div>)}
-
           {/* Input */}
-          <div className="p-4 border-t bg-white rounded-b-lg">
-            <div className="flex gap-2">
-              <input type="text" value={inputValue} maxLength={500} onChange={(e) => setInputValue(e.target.value)} onKeyDown={handleKeyPress} placeholder="Ask about our menu, orders, hours..." className="flex-1 border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4A843]"/>
-              <button onClick={handleSend} disabled={!inputValue.trim() || isTyping} className="bg-[#D4A843] hover:bg-[#B8923A] disabled:bg-gray-300 disabled:cursor-not-allowed text-white p-2 rounded-lg transition-colors">
-                <Send className="w-5 h-5"/>
+          <div className="px-3 pt-3 pb-2 border-t bg-white shrink-0">
+            <div className="flex gap-2 items-center">
+              <input type="text" value={inputValue} maxLength={500} onChange={(e) => setInputValue(e.target.value)} onKeyDown={handleKeyPress} placeholder="Ask me anything about Fat Mama..." aria-label="Type your message" className={`flex-1 min-w-0 border border-gray-300 rounded-xl px-3.5 focus:outline-none focus:ring-2 focus:ring-[#D4A843] focus:border-transparent ${s.input}`}/>
+              <button onClick={handleSend} disabled={!inputValue.trim() || isTyping} aria-label="Send message" className={`shrink-0 ${s.send} flex items-center justify-center bg-[#D4A843] hover:bg-[#B8923A] disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl transition-colors`}>
+                <Send className={s.icon}/>
               </button>
             </div>
+            <p className={`text-center text-gray-400 mt-2 ${s.footer}`}>Fat Mama AI Assistant · answers about Fat Mama only</p>
           </div>
         </div>)}
     </>);
