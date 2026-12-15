@@ -1,0 +1,311 @@
+Actor - Role
+Guest	- A visitor who is not logged in
+Customer - A logged-in customer
+Staff	- Handles orders, inquiries, chats, products and design requests; views inventory
+Admin - Does everything Staff does, and also manages inventory and staff accounts and views customers and sales
+AI Service	- External service for chatbot answers and cake image analysis and editing
+Email Service	- External service that sends the account confirmation email
+
+Guest and Customer use cases
+UC-01 Register Account
+Primary actor: Guest. Supporting actor: Email Service.
+Preconditions: The guest does not have an account.
+Postconditions: A verified customer account exists and the customer is logged in.
+Main flow
+1.The guest opens the account page and selects Create Account.
+2.The guest enters first name, last name, email, password and password confirmation, and agrees to the terms.
+3.The system validates the details and checks that the email is not yet registered.
+4.The Email Service sends a confirmation email.
+5.The guest confirms using the link or code in the email.
+6.The system creates the account and logs the customer in.
+Alternative flows
+•3a. A field is empty or invalid, the password is under 6 characters, the passwords differ, or the terms are not accepted: the system shows the error. Return to step 2.
+•3b. The email is already registered: the system asks the guest to sign in instead. Go to UC-02.
+•4a. The email cannot be sent: the system shows the reason. Return to step 2.
+•5a. The code is wrong or expired: the system shows an error. The guest retries or resends the email after the waiting period. Return to step 5.
+UC-02 Log In
+Primary actor: Guest, Staff or Admin (before authentication).
+Preconditions: The user has an account.
+Postconditions: The user is logged in with the Customer, Staff or Admin role. The user can later log out.
+Main flow
+1.The user opens the account page.
+2.The user enters an email and password and selects Sign In.
+3.The system validates the credentials and identifies the role.
+4.The system opens the page for that role.
+Alternative flows
+•2a. A field is empty or the email format is invalid: the system shows the error. Return to step 2.
+•3a. The email or password is wrong: the system shows “Invalid email or password”. Return to step 2.
+•3b. The staff account is deactivated: the system blocks the login and says so. The use case ends.
+•3c. The customer’s email is not verified: the system sends a confirmation email and waits for confirmation before logging in.
+UC-03 Browse Products
+Primary actor: Guest or Customer.
+Preconditions: None.
+Postconditions: The product details have been shown.
+Main flow
+1.The user opens Products.
+2.The system shows active products grouped by category.
+3.The user selects a category.
+4.The user selects a product.
+5.The system shows its image, price and options.
+Alternative flows
+•2a. A product is inactive: the system does not list it.
+•5a. The user closes the product window: return to step 3.
+UC-04 Ask Chatbot
+Primary actor: Guest or Customer. Supporting actor: AI Service.
+Preconditions: A public page is open.
+Postconditions: The question is answered and the conversation is recorded for monitoring.
+Main flow
+1.The user opens the chat assistant.
+2.The user types a message or selects a quick question.
+3.The system sends it to the AI Service.
+4.The system shows the answer.
+Alternative flows
+•2a. The message is empty: the system does not send it.
+•3a. The question is unrelated to the business: the system shows a fixed refusal message.
+•3b. The AI Service is unavailable: the system answers from its built-in keyword replies.
+UC-05 Manage Profile
+Primary actor: Customer, Staff or Admin.
+Preconditions: The user is logged in.
+Postconditions: Profile changes are saved.
+Main flow
+1.The user opens My Profile.
+2.The system shows the user’s details.
+3.The user edits personal information and saves.
+4.The system validates and saves the changes.
+Alternative flows
+•3a. The customer adds or deletes a delivery address: the system saves the change. An address more than 5 km from the store is rejected.
+•3b. The user changes the password: the system checks the current password, the minimum of 6 characters and the confirmation, and shows any error.
+•4a. A required field is empty or the phone number is invalid: the system shows the error. Return to step 3.
+UC-06 Manage Cart
+Primary actor: Customer.
+Preconditions: The customer is logged in and has accepted the data privacy policy.
+Postconditions: The cart holds the chosen items.
+Main flow
+1.The customer selects a product (UC-03).
+2.The customer chooses options, quantity and special instructions.
+3.The customer selects Add to Cart.
+4.The system adds the item and confirms.
+5.The customer opens the cart and reviews the items and total.
+Alternative flows
+•3a. The privacy policy is not accepted: the system asks the customer to accept it. The item is not added.
+•3b. The user is not logged in: the system asks them to log in (UC-02).
+•5a. The customer changes a quantity, removes an item or clears the cart: the system updates the total.
+UC-07 Place Order
+Primary actor: Customer.
+Preconditions: The customer is logged in, has accepted the privacy policy and has items in the cart.
+Postconditions: An order is recorded with the status Pending.
+Main flow
+1.The customer selects Proceed to Checkout.
+2.The system shows the delivery form and order summary.
+3.The customer enters name, phone number and delivery address, using the map or a saved address.
+4.The customer selects a payment method: Cash on Delivery, GCash or PayMaya.
+5.The customer selects Place Order.
+6.The system validates the details, adds the ₱50 delivery fee and records the order.
+7.The system confirms that the order was placed.
+Alternative flows
+•2a. The cart is empty: the system shows “Your cart is empty” and a link to the menu. The use case ends.
+•3a. The address is more than 5 km from the store: the system says it is outside the delivery area. Return to step 3.
+•6a. A required field is missing or invalid: the system shows the errors. Return to step 3.
+•6b. The database cannot be reached: the system warns that the order was saved on this device only.
+UC-08 Track Orders
+Primary actor: Customer.
+Preconditions: The customer is logged in.
+Postconditions: The current order status has been shown.
+Main flow
+1.The customer opens My Orders.
+2.The system lists the customer’s orders with their statuses.
+3.The customer selects an order.
+4.The system shows its items, delivery details, payment method and total.
+Alternative flows
+•2a. There are no orders: the system says so and offers Browse Menu.
+•2b. The customer opens the Design Requests tab: the system shows each request’s status and any approved price or note.
+UC-09 Design Custom Cake
+Primary actor: Customer. Supporting actor: AI Service.
+Preconditions: The customer is logged in.
+Postconditions: A design request is recorded with the status Pending.
+Main flow
+1.The customer opens Design.
+2.The customer uploads a cake photo (JPG, PNG or WEBP).
+3.The AI Service analyzes the photo.
+4.The customer chooses size, layers, flavor, frosting, occasion, topper, color and text.
+5.The system shows the price breakdown.
+6.The customer selects Generate with AI.
+7.The AI Service edits the photo and the system shows the preview.
+8.The customer submits the design for approval.
+9.The system records the request.
+Alternative flows
+•1a. The user is not logged in: the system asks them to sign in (UC-02).
+•3a. The analysis is unavailable: the customer continues with the general options. Go to step 4.
+•6a. The customer skips the preview: go to step 8.
+•6b. No photo is uploaded, or the “Other” topper is not described: the system shows an error. Return to step 2 or 4.
+•7a. The daily AI limit is reached or generation fails: the system shows a message. The customer can still go to step 8.
+UC-10 Order Approved Cake Design
+Primary actor: Customer. Extends: UC-08 Track Orders.
+Preconditions: A design request is Approved, has a final price and has not been ordered.
+Postconditions: The custom cake is in the cart and the request is marked Ordered.
+Main flow
+1.In the Design Requests tab, the customer reviews the approved price.
+2.The customer chooses to order the design.
+3.The system adds the custom cake to the cart and marks the request Ordered.
+4.The customer continues with UC-07 Place Order.
+Alternative flows
+•1a. The request was denied: the system shows the note and offers to make a new design (UC-09).
+•2a. The design was already ordered: the system does not allow a second order.
+UC-11 Submit Inquiry
+Primary actor: Customer.
+Preconditions: The customer is logged in.
+Postconditions: The inquiry is recorded and its status can be tracked.
+Main flow
+1.The customer opens Inquiries.
+2.The customer enters name, email, an optional phone number and a message.
+3.The customer selects Send.
+4.The system validates and records the inquiry.
+5.The system confirms and lists it under My Inquiries as Sent.
+Alternative flows
+•1a. The user is not logged in: the system asks them to sign in (UC-02).
+•4a. A required field is empty: the system shows the error. Return to step 2.
+•5a. The customer checks an earlier inquiry: the system shows Sent, Opened, Answered or Closed.
+Staff and Admin use cases
+Admin can perform every Staff use case (UC-12 to UC-18).
+UC-12 View Dashboard
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: The current summary has been shown.
+Main flow
+1.The staff member opens the dashboard.
+2.The system shows order counts, new inquiries and recent orders.
+3.The staff member reviews them.
+Alternative flows
+•1a. Admin opens the admin dashboard: the system also shows total sales, total customers, top products and quick actions.
+•3a. The staff member marks a recent order Processing or Completed: the system updates its status.
+UC-13 Manage Orders
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: The order status is updated.
+Main flow
+1.The staff member opens Orders.
+2.The system lists orders.
+3.The staff member selects an order.
+4.The staff member sets it to Pending, Processing, Completed or Cancelled.
+5.The system saves the status.
+Alternative flows
+•2a. The staff member filters by status: the system shows matching orders only.
+•4a. The order is Completed or Cancelled and the staff member removes it: the system deletes it.
+UC-14 Manage Inquiries
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: The inquiry status is updated.
+Main flow
+1.The staff member opens Inquiries.
+2.The system lists inquiries and marks new ones.
+3.The staff member opens an inquiry.
+4.The staff member replies to the customer outside the system.
+5.The staff member sets the status to Read, Replied or Closed.
+6.The system saves the status.
+Alternative flows
+•2a. There are no inquiries: the list is empty and the use case ends.
+•4a. No reply is needed: go to step 5.
+UC-15 Monitor Chats
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: The chosen conversation has been reviewed.
+Main flow
+1.The staff member opens Chat Monitor.
+2.The system lists chatbot conversations.
+3.The staff member selects one.
+4.The system shows its messages.
+Alternative flows
+•2a. A new message arrives: the system alerts the staff member.
+•4a. The staff member deletes the conversation: the system asks for confirmation, then deletes it. Cancelling keeps it.
+UC-16 Manage Products
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: The product list is updated.
+Main flow
+1.The staff member opens Manage Products.
+2.The staff member selects Add Product.
+3.The staff member enters the details and an optional image.
+4.The staff member saves.
+5.The system validates and saves the product.
+Alternative flows
+•2a. The staff member edits a product: the system shows its details. Go to step 3.
+•2b. The staff member sets a product Active or Inactive: the system saves it.
+•2c. The staff member deletes a product: the system asks for confirmation, then deletes it.
+•3a. The file is not an image: the system rejects it. Return to step 3.
+•5a. The name is empty, the price is not above zero, or saving fails: the system shows the error. Return to step 3.
+UC-17 Review Cake Design Requests
+Primary actor: Staff.
+Preconditions: A Pending request exists.
+Postconditions: The request is Approved or Denied.
+Main flow
+1.The staff member opens Design Requests.
+2.The staff member opens a pending request.
+3.The system shows the photo and chosen details.
+4.The staff member enters the final price and a note, and approves.
+5.The system saves the decision and shows it to the customer.
+Alternative flows
+•4a. The staff member denies the request with a note: the system saves it as Denied.
+•4b. The price is missing or not above zero: the system shows “Enter a valid price”. Return to step 4.
+UC-18 View Inventory
+Primary actor: Staff.
+Preconditions: The user is logged in as Staff or Admin.
+Postconditions: Stock levels have been shown. Nothing is changed.
+Main flow
+1.The staff member opens Inventory.
+2.The system shows items with stock levels and low or out-of-stock counts.
+3.The staff member reviews the items.
+Alternative flows
+•2a. The inventory cannot be loaded: the system shows no current records.
+•3a. The staff member filters by stock status: the system shows matching items only.
+UC-19 Manage Inventory
+Primary actor: Admin.
+Preconditions: The user is logged in as Admin.
+Postconditions: Inventory records are updated.
+Main flow
+1.Admin opens Inventory Tracker.
+2.Admin selects Add Item.
+3.Admin enters name, supplier, unit, current, minimum and maximum stock.
+4.The system validates and saves the item.
+Alternative flows
+•2a. Admin increases or decreases stock by one: the system saves it and warns when stock becomes low or out. It does not go below zero or above the maximum.
+•2b. Admin deletes an item: the system removes it.
+•4a. A field is missing, the minimum is not below the maximum, or current stock exceeds the maximum: the system shows the error. Return to step 3.
+•4b. Saving fails: the system shows an error. Return to step 3.
+UC-20 View Customers
+Primary actor: Admin.
+Preconditions: The user is logged in as Admin.
+Postconditions: Customer information has been shown.
+Main flow
+1.Admin opens Customer List.
+2.The system lists customers with their details.
+3.Admin reviews the list.
+Alternative flows
+•2a. Admin opens the Inquiries tab: the system lists inquiries. Admin can update their status as in UC-14.
+UC-21 View Sales Reports
+Primary actor: Admin.
+Preconditions: The user is logged in as Admin.
+Postconditions: The report for the chosen period has been shown.
+Main flow
+1.Admin opens Sales Reports.
+2.Admin selects a period.
+3.The system calculates the totals.
+4.The system shows the sales trend, categories, top products and orders.
+Alternative flows
+•2a. Admin sets a custom date range: go to step 3.
+•4a. There are no sales in the period: the report shows no data.
+•4b. Admin exports a CSV file or prints: the system produces the report for that period.
+UC-22 Manage Staff Accounts
+Primary actor: Admin.
+Preconditions: The user is logged in as Admin.
+Postconditions: Staff accounts are updated.
+Main flow
+1.Admin opens Manage Staff.
+2.Admin selects Add Staff.
+3.Admin enters name, email and password.
+4.Admin selects Create Account.
+5.The system validates and saves the account.
+Alternative flows
+•2a. Admin activates or deactivates an account: the system saves the status.
+•2b. Admin removes an account: the system asks for confirmation, then deletes it.
+•5a. A field is missing, the email is invalid or in use, or the password is under 6 characters: the system shows the error. Return to step 3.
+•5b. Saving fails: the system shows an error. Return to step 3.
