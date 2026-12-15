@@ -143,9 +143,9 @@ export default function AdminOrders() {
                   <td className="py-3 sm:py-4 px-3 sm:px-6 text-sm text-gray-600">{order.date}</td>
                   <td className="py-3 sm:py-4 px-3 sm:px-6">
                     <div className="flex items-center gap-2">
-                      <select value={order.status} onChange={(e) => {
-                updateOrderStatus(order.id, e.target.value);
-                toast.success(`Order ${order.id} updated to ${e.target.value}`);
+                      <select value={order.status} onChange={async (e) => {
+                const status = e.target.value;
+                if (await updateOrderStatus(order.id, status)) toast.success(`Order ${order.id} updated to ${status}`);
             }} className="text-sm border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#2C5F4F]">
                         <option value="pending">Pending</option>
                         <option value="processing">Processing</option>

@@ -1,260 +1,150 @@
-import { useEffect } from 'react';
-import { useNavigate, Link } from 'react-router';
+import { Link } from 'react-router';
+import { Wallet, ShoppingCart, Users, Hourglass, Package, Archive, TrendingUp, Cake, MessageCircle, MessageSquare, ClipboardList } from 'lucide-react';
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { useOrders } from '../context/OrderContext';
-import { TrendingUp, ShoppingCart, Users, DollarSign, Package, Calendar, Clock, CheckCircle, XCircle } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useProducts } from '../context/ProductContext';
+import { useInquiries } from '../context/InquiryContext';
+import { useCakeDesign } from '../context/CakeDesignContext';
+import { useChatAlerts } from '../context/ChatAlertsContext';
+import { OrderBadge, Panel, StockAlerts, TaskCard, needsStock, useLiveDashboard } from '../components/DashboardParts';
+import { SOLD, datedOrders, fmtDateTime, orderQty, peso, pesoShort, summarize, topProductsOf } from '../../lib/sales';
+
+const MONTHS_SHOWN = 6;
+
+function Stat({ icon: Icon, tint, label, value, hint }) {
+    return (<div className="bg-white rounded-lg shadow-sm p-4 sm:p-5 min-w-0">
+      <div className="flex items-center gap-3 mb-3">
+        <div className={`p-2.5 rounded-lg ${tint}`}><Icon className="w-5 h-5"/></div>
+        <h3 className="text-gray-600 text-sm">{label}</h3>
+      </div>
+      <p className="text-2xl font-bold text-[#2C5F4F] break-words">{value}</p>
+      <p className="text-xs text-gray-500 mt-1">{hint}</p>
+    </div>);
+}
+
 export default function Admin() {
-    const navigate = useNavigate();
-    const { isAdmin, user } = useAuth();
-    const { orders } = useOrders();
-    useEffect(() => {
-        if (!isAdmin) {
-            navigate('/');
-        }
-    }, [isAdmin, navigate]);
-    // Calculate stats from real orders
-    const totalOrders = orders.length;
-    const totalSales = orders.reduce((sum, order) => sum + order.finalTotal, 0);
-    const pendingOrders = orders.filter(o => o.status === 'pending').length;
-    const completedOrders = orders.filter(o => o.status === 'completed').length;
-    const stats = {
-        totalSales,
-        totalOrders,
-        totalCustomers: new Set(orders.map(o => o.email)).size, // Unique customers by email
-        pendingOrders,
+    useLiveDashboard();
+    const { user } = useAuth();
+    const { orders: allOrders } = useOrders();
+    const { products } = useProducts();
+    const { inquiries } = useInquiries();
+    const { requests } = useCakeDesign();
+    const { totalUnread } = useChatAlerts();
+
+    const orders = datedOrders(allOrders);
+    const now = new Date();
+    // Sales of one calendar month, counted back from this one (0 = this month)
+    const month = (back) => {
+        const start = new Date(now.getFullYear(), now.getMonth() - back, 1);
+        const end = new Date(now.getFullYear(), now.getMonth() - back + 1, 1);
+        const list = orders.filter((o) => o._date >= start && o._date < end);
+        return { start, placed: list.length, ...summarize(list) };
     };
-    // Get recent orders (last 6)
-    const recentOrders = orders.slice(0, 6).map(order => ({
-        id: order.id,
-        customer: order.customer,
-        items: order.items.reduce((sum, item) => sum + item.quantity, 0),
-        total: order.finalTotal,
-        status: order.status,
-        date: order.date,
+    const thisMonth = month(0);
+    const lastMonth = month(1);
+    const all = summarize(orders);
+    const customers = new Set(orders.map((o) => String(o.email || '').toLowerCase()).filter(Boolean)).size;
+
+    const trend = Array.from({ length: MONTHS_SHOWN }, (_, i) => month(MONTHS_SHOWN - 1 - i)).map((m) => ({
+        label: m.start.toLocaleDateString('en-PH', { month: 'short', year: '2-digit' }), sales: m.net, orders: m.orders,
     }));
-    const topProducts = [
-        { name: 'BG9 Chocolate Moist Decadent Cake', sales: 89, revenue: 22161 },
-        { name: 'BG8 Biscoff Cheesecake', sales: 67, revenue: 30083 },
-        { name: 'BG6 Blueberry Cheesecake', sales: 54, revenue: 23706 },
-        { name: 'BG2 Jr Chocolate Moist Decadent Cake', sales: 76, revenue: 13604 },
-        { name: 'HG1 Halo Halo', sales: 45, revenue: 5805 },
-    ];
-    const salesData = [
-        { month: 'Jan', sales: 18500, orders: 52 },
-        { month: 'Feb', sales: 22300, orders: 67 },
-        { month: 'Mar', sales: 19800, orders: 58 },
-        { month: 'Apr', sales: 26100, orders: 78 },
-        { month: 'May', sales: 38730, orders: 87 },
-    ];
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'completed':
-                return 'text-green-600 bg-green-50';
-            case 'pending':
-                return 'text-yellow-600 bg-yellow-50';
-            case 'cancelled':
-                return 'text-red-600 bg-red-50';
-            default:
-                return 'text-gray-600 bg-gray-50';
-        }
-    };
-    const getStatusIcon = (status) => {
-        switch (status) {
-            case 'completed':
-                return <CheckCircle className="w-4 h-4"/>;
-            case 'pending':
-                return <Clock className="w-4 h-4"/>;
-            case 'cancelled':
-                return <XCircle className="w-4 h-4"/>;
-            default:
-                return null;
-        }
-    };
-    if (!isAdmin) {
-        return null;
-    }
-    return (<div className="p-4 sm:p-6">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="mb-2">Dashboard</h1>
-        <p className="text-gray-600">Welcome back, {user?.name}!</p>
+    const hasTrend = trend.some((m) => m.orders > 0);
+    const top = topProductsOf(orders.filter((o) => SOLD.has(o.status))).slice(0, 5);
+
+    return (<div className="p-4 sm:p-6 space-y-6">
+      <div>
+        <h1 className="mb-1">Dashboard</h1>
+        <p className="text-gray-600">Welcome back, {user?.name}! Today is {now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.</p>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-green-100 p-3 rounded-lg">
-                <DollarSign className="w-6 h-6 text-green-600"/>
-              </div>
-              <TrendingUp className="w-5 h-5 text-green-500"/>
-            </div>
-            <h3 className="text-gray-600 text-sm mb-1">Total Sales</h3>
-            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">₱ {stats.totalSales.toLocaleString()}</p>
-            <p className="text-sm text-green-600 mt-2">+12.5% from last month</p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-blue-100 p-3 rounded-lg">
-                <ShoppingCart className="w-6 h-6 text-blue-600"/>
-              </div>
-              <TrendingUp className="w-5 h-5 text-blue-500"/>
-            </div>
-            <h3 className="text-gray-600 text-sm mb-1">Total Orders</h3>
-            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.totalOrders}</p>
-            <p className="text-sm text-blue-600 mt-2">+8.2% from last month</p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-purple-100 p-3 rounded-lg">
-                <Users className="w-6 h-6 text-purple-600"/>
-              </div>
-              <TrendingUp className="w-5 h-5 text-purple-500"/>
-            </div>
-            <h3 className="text-gray-600 text-sm mb-1">Total Customers</h3>
-            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.totalCustomers}</p>
-            <p className="text-sm text-purple-600 mt-2">+15.3% from last month</p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-orange-100 p-3 rounded-lg">
-                <Package className="w-6 h-6 text-orange-600"/>
-              </div>
-              <Clock className="w-5 h-5 text-orange-500"/>
-            </div>
-            <h3 className="text-gray-600 text-sm mb-1">Pending Orders</h3>
-            <p className="text-2xl xl:text-3xl font-bold text-[#2C5F4F]">{stats.pendingOrders}</p>
-            <p className="text-sm text-orange-600 mt-2">Requires attention</p>
-          </div>
+      <section>
+        <h2 className="text-lg font-semibold text-[#2C5F4F] mb-3">Needs your attention</h2>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+          <TaskCard icon={ClipboardList} label="Pending orders" count={orders.filter((o) => o.status === 'pending').length} to="/admin/orders"/>
+          <TaskCard icon={Archive} label="Low or out of stock" count={needsStock(products).length} to="/admin/stock"/>
+          <TaskCard icon={MessageCircle} label="Unread chat messages" count={totalUnread} to="/admin/chats"/>
+          <TaskCard icon={Cake} label="Design requests to review" count={requests.filter((r) => r.status === 'pending').length} to="/admin/designs"/>
+          <TaskCard icon={MessageSquare} label="New inquiries" count={inquiries.filter((i) => i.status === 'new').length} to="/staff/inquiries"/>
         </div>
+      </section>
 
-      {/* Sales Chart */}
-      <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6 mb-8">
-          <div className="flex items-center gap-2 mb-6">
-            <TrendingUp className="w-5 h-5 text-[#2C5F4F]"/>
-            <h2>Sales Overview</h2>
-          </div>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={salesData}>
-              <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#e5e7eb"/>
-              <XAxis key="xaxis" dataKey="month" stroke="#6b7280"/>
-              <YAxis key="yaxis" stroke="#6b7280"/>
-              <Tooltip key="tooltip" contentStyle={{
-            backgroundColor: '#fff',
-            border: '1px solid #D4A843',
-            borderRadius: '8px',
-        }}/>
-              <Line key="sales-line" type="monotone" dataKey="sales" stroke="#D4A843" strokeWidth={3} dot={{ fill: '#D4A843', r: 5 }} activeDot={{ r: 7 }}/>
-              <Line key="orders-line" type="monotone" dataKey="orders" stroke="#2C5F4F" strokeWidth={3} dot={{ fill: '#2C5F4F', r: 5 }} activeDot={{ r: 7 }}/>
-            </LineChart>
-          </ResponsiveContainer>
-          <div className="flex justify-center gap-6 mt-4">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-[#D4A843]"></div>
-              <span className="text-sm text-gray-600">Sales (₱)</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full bg-[#2C5F4F]"></div>
-              <span className="text-sm text-gray-600">Orders</span>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Stat icon={Wallet} tint="bg-green-100 text-green-600" label="Sales this month" value={peso(thisMonth.net)} hint={`Last month: ${peso(lastMonth.net)}`}/>
+        <Stat icon={ShoppingCart} tint="bg-blue-100 text-blue-600" label="Orders placed this month" value={thisMonth.placed} hint={`Last month: ${lastMonth.placed}`}/>
+        <Stat icon={Hourglass} tint="bg-orange-100 text-orange-600" label="Not yet completed" value={peso(all.pendingValue)} hint={`${all.pendingCount} pending or processing order${all.pendingCount === 1 ? '' : 's'}`}/>
+        <Stat icon={Users} tint="bg-purple-100 text-purple-600" label="Customers who ordered" value={customers} hint="All time"/>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Orders */}
-          <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#2C5F4F]"/>
-                <h2>Recent Orders</h2>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <Panel title={`Sales, last ${MONTHS_SHOWN} months`} link="/admin/sales" linkLabel="Sales Reports" className="xl:col-span-2">
+          {hasTrend ? (<>
+              <div className="h-[260px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={trend} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false}/>
+                    <XAxis dataKey="label" stroke="#6b7280" tick={{ fontSize: 12 }}/>
+                    <YAxis yAxisId="s" stroke="#6b7280" tick={{ fontSize: 11 }} tickFormatter={pesoShort} width={60}/>
+                    <YAxis yAxisId="o" orientation="right" stroke="#6b7280" tick={{ fontSize: 11 }} allowDecimals={false} width={28}/>
+                    <Tooltip formatter={(v, n) => (n === 'Sales' ? peso(v) : v)} contentStyle={{ backgroundColor: '#fff', border: '1px solid #D4A843', borderRadius: '8px' }}/>
+                    <Bar yAxisId="s" dataKey="sales" name="Sales" fill="#D4A843" radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}/>
+                    <Line yAxisId="o" type="linear" dataKey="orders" name="Orders sold" stroke="#2C5F4F" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false}/>
+                  </ComposedChart>
+                </ResponsiveContainer>
               </div>
-              <Link to="/admin/orders" className="text-[#D4A843] hover:text-[#B8923A] transition-colors text-sm font-medium">
-                View All
-              </Link>
-            </div>
+              <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 mt-3 text-sm text-gray-600">
+                <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm bg-[#D4A843]"/>Sales (₱)</span>
+                <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-[#2C5F4F]"/>Orders sold</span>
+              </div>
+            </>) : <p className="text-sm text-gray-600">No completed sales in this period yet.</p>}
+          <p className="text-xs text-gray-500 mt-3">Only completed and delivered orders count as sales.</p>
+        </Panel>
+        <StockAlerts base="/admin"/>
+      </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Order ID</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Customer</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Items</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Total</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Status</th>
-                    <th className="text-left py-3 px-4 text-sm font-medium text-gray-600">Date</th>
-                  </tr>
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <Panel title="Recent orders" link="/admin/orders" className="xl:col-span-2">
+          {orders.length === 0 ? <p className="text-sm text-gray-600">No orders yet.</p> : (<div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-gray-500 border-b">
+                  <tr><th className="py-2 pr-4 font-medium">Order</th><th className="py-2 pr-4 font-medium">Customer</th><th className="py-2 pr-4 font-medium text-right">Items</th><th className="py-2 pr-4 font-medium text-right">Total</th><th className="py-2 font-medium">Status</th></tr>
                 </thead>
                 <tbody>
-                  {recentOrders.map((order) => (<tr key={order.id} className="border-b hover:bg-gray-50 transition-colors">
-                      <td className="py-4 px-4 font-medium text-sm">{order.id}</td>
-                      <td className="py-4 px-4 text-sm">{order.customer}</td>
-                      <td className="py-4 px-4 text-sm">{order.items}</td>
-                      <td className="py-4 px-4 font-medium text-sm">₱ {order.total}</td>
-                      <td className="py-4 px-4">
-                        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                          {getStatusIcon(order.status)}
-                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-sm text-gray-600">{order.date}</td>
+                  {orders.slice(0, 6).map((o) => (<tr key={o.id} className="border-b border-gray-100 last:border-0">
+                      <td className="py-3 pr-4 whitespace-nowrap"><span className="font-medium">{o.id}</span><span className="block text-xs text-gray-500">{fmtDateTime(o._date)}</span></td>
+                      <td className="py-3 pr-4">{o.customer}</td>
+                      <td className="py-3 pr-4 text-right">{orderQty(o)}</td>
+                      <td className="py-3 pr-4 text-right font-medium whitespace-nowrap">{peso(o.total)}</td>
+                      <td className="py-3"><OrderBadge status={o.status}/></td>
                     </tr>))}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          {/* Top Products */}
-          <div className="bg-white rounded-lg shadow-sm p-4 sm:p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="w-5 h-5 text-[#2C5F4F]"/>
-              <h2>Top Products</h2>
-            </div>
-
-            <div className="space-y-4">
-              {topProducts.map((product, index) => (<div key={index} className="pb-4 border-b last:border-b-0">
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex-1">
-                      <p className="font-medium text-sm mb-1">{product.name}</p>
-                      <p className="text-xs text-gray-500">{product.sales} sales</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-sm text-[#D4A843]">₱ {product.revenue.toLocaleString()}</p>
-                    </div>
+            </div>)}
+        </Panel>
+        <Panel title="Best sellers, all time">
+          {top.length === 0 ? <p className="text-sm text-gray-600">No completed sales yet.</p> : (<ol className="space-y-4">
+              {top.map((p) => (<li key={p.name}>
+                  <div className="flex justify-between gap-3 text-sm mb-1.5">
+                    <span className="min-w-0"><span className="font-medium">{p.name}</span><span className="block text-xs text-gray-500">{p.qty} sold</span></span>
+                    <span className="font-semibold whitespace-nowrap">{peso(p.sales)}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div className="bg-[#D4A843] h-2 rounded-full transition-all" style={{ width: `${(product.sales / 89) * 100}%` }}></div>
-                  </div>
-                </div>))}
-            </div>
-          </div>
+                  <div className="h-2 rounded-full bg-gray-100"><div className="h-2 rounded-full bg-[#D4A843]" style={{ width: `${(p.sales / top[0].sales) * 100}%` }}/></div>
+                </li>))}
+            </ol>)}
+        </Panel>
       </div>
 
-      {/* Quick Actions */}
-      <div className="mt-8 bg-white rounded-lg shadow-sm p-4 sm:p-6">
-        <h2 className="mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Link to="/admin/products" className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">
-            <Package className="w-6 h-6 mx-auto mb-2 text-[#2C5F4F]"/>
-            <p className="text-sm font-medium">Manage Products</p>
-          </Link>
-          <Link to="/admin/orders" className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">
-            <ShoppingCart className="w-6 h-6 mx-auto mb-2 text-[#2C5F4F]"/>
-            <p className="text-sm font-medium">View All Orders</p>
-          </Link>
-          <Link to="/admin/customers" className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">
-            <Users className="w-6 h-6 mx-auto mb-2 text-[#2C5F4F]"/>
-            <p className="text-sm font-medium">Customer List</p>
-          </Link>
-          <Link to="/admin/sales" className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">
-            <TrendingUp className="w-6 h-6 mx-auto mb-2 text-[#2C5F4F]"/>
-            <p className="text-sm font-medium">Sales Reports</p>
-          </Link>
+      <Panel title="Quick actions">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+          {[
+            ['/admin/products', Package, 'Manage Products'], ['/admin/stock', Archive, 'Stock Tracker'],
+            ['/admin/orders', ShoppingCart, 'View All Orders'], ['/admin/customers', Users, 'Customer List'],
+            ['/admin/sales', TrendingUp, 'Sales Reports'],
+        ].map(([to, Icon, label]) => (<Link key={to} to={to} className="p-4 border-2 border-gray-200 rounded-lg hover:border-[#D4A843] hover:bg-[#D4A843]/5 transition-all text-center">
+              <Icon className="w-6 h-6 mx-auto mb-2 text-[#2C5F4F]"/>
+              <span className="text-sm font-medium">{label}</span>
+            </Link>))}
         </div>
-      </div>
+      </Panel>
     </div>);
 }

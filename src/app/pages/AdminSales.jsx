@@ -5,35 +5,19 @@ import { useOrders } from '../context/OrderContext';
 import { useProducts } from '../context/ProductContext';
 import { useAuth } from '../context/AuthContext';
 import { INITIAL_PRODUCTS } from '../../lib/fallbackData';
+import { SOLD, datedOrders, fmtDateTime, itemLine, itemQty, peso, pesoShort, productSales, summarize, topProductsOf } from '../../lib/sales';
 
 // Sales Reports built from the real orders in the database.
 // A "sale" = an order whose status is completed or delivered (the user's rule).
 // Pending / processing are shown separately as pending sales; cancelled orders are excluded.
 
-const SOLD = new Set(['completed', 'delivered']);
-const PENDING = new Set(['pending', 'processing']);
 const COLORS = ['#D4A843', '#2C5F4F', '#8B7355', '#C2410C', '#0E7490', '#7C3AED', '#BE185D', '#4D7C0F', '#64748B'];
 const DAY = 24 * 60 * 60 * 1000;
 
-const peso = (n) => `₱${(Math.round((n || 0) * 100) / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const pesoShort = (n) => `₱${Math.round(n || 0).toLocaleString('en-PH')}`;
 const fmtDate = (d) => d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
-const fmtDateTime = (d) => d.toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const toInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromInput = (s) => { const [y, m, d] = String(s).split('-').map(Number); return y ? new Date(y, m - 1, d) : null; };
-
-// Order dates are ISO in the database; copies saved on this device may hold a readable date string.
-function parseDate(v) {
-    if (!v) return null;
-    const d = new Date(v);
-    if (!Number.isNaN(d.getTime())) return d;
-    const d2 = new Date(String(v).replace(/,(?=[^,]*$)/, ''));
-    return Number.isNaN(d2.getTime()) ? null : d2;
-}
-const itemQty = (it) => Math.max(0, Number(it.quantity) || 0);
-const itemLine = (it) => (Number(it.price) || 0) * itemQty(it);
-const productSales = (o) => (o.items || []).reduce((s, it) => s + itemLine(it), 0);
 
 const PERIODS = [
     { id: 'today', label: 'Today' },
@@ -65,21 +49,6 @@ function periodRange(id, custom, earliest) {
         }
         default: return [today, tomorrow];
     }
-}
-
-function summarize(list) {
-    const sold = list.filter((o) => SOLD.has(o.status));
-    const net = sold.reduce((s, o) => s + (Number(o.total) || 0), 0);
-    const products = sold.reduce((s, o) => s + productSales(o), 0);
-    const items = sold.reduce((s, o) => s + (o.items || []).reduce((a, it) => a + itemQty(it), 0), 0);
-    const pending = list.filter((o) => PENDING.has(o.status));
-    const cancelled = list.filter((o) => o.status === 'cancelled');
-    return {
-        sold, net, products, delivery: Math.max(0, net - products), items,
-        orders: sold.length, aov: sold.length ? net / sold.length : 0,
-        pendingCount: pending.length, pendingValue: pending.reduce((s, o) => s + (Number(o.total) || 0), 0),
-        cancelledCount: cancelled.length, cancelledValue: cancelled.reduce((s, o) => s + (Number(o.total) || 0), 0),
-    };
 }
 
 function Change({ now, prev }) {
@@ -114,19 +83,7 @@ export default function AdminSales() {
         return { from: toInput(new Date(t.getFullYear(), t.getMonth(), 1)), to: toInput(t) };
     });
 
-    // Orders with a usable date, de-duplicated by id
-    const dated = useMemo(() => {
-        const seen = new Set();
-        const out = [];
-        for (const o of orders) {
-            if (!o?.id || seen.has(o.id)) continue;
-            const d = parseDate(o.date);
-            if (!d) continue;
-            seen.add(o.id);
-            out.push({ ...o, _date: d, status: String(o.status || 'pending').toLowerCase() });
-        }
-        return out.sort((a, b) => b._date - a._date);
-    }, [orders]);
+    const dated = useMemo(() => datedOrders(orders), [orders]);
     const earliest = dated.length ? dated[dated.length - 1]._date : null;
 
     const [start, end] = periodRange(period, custom, earliest);
@@ -159,21 +116,15 @@ export default function AdminSales() {
 
     // Top products and categories (sold orders only)
     const { topProducts, categories } = useMemo(() => {
-        const prod = new Map();
         const cat = new Map();
         for (const o of S.sold) {
             for (const it of o.items || []) {
-                const name = String(it.name || 'Item').trim();
-                const p = prod.get(name) || { name, qty: 0, sales: 0 };
-                p.qty += itemQty(it);
-                p.sales += itemLine(it);
-                prod.set(name, p);
                 const c = categoryOf(it);
                 cat.set(c, (cat.get(c) || 0) + itemLine(it));
             }
         }
         return {
-            topProducts: [...prod.values()].sort((a, b) => b.sales - a.sales || b.qty - a.qty),
+            topProducts: topProductsOf(S.sold),
             categories: [...cat.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value),
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'sonner';
+import { useProducts } from './ProductContext';
+import { OutOfStockError, productIdOf, putBackStock, takeStock } from '../../lib/stock';
 
 const OrderContext = createContext(undefined);
 const LOCAL_STORAGE_KEY = 'mama-co-orders';
@@ -18,7 +20,16 @@ function saveLocalOrders(items) {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(items));
 }
 
+// How many of each product an order took out of stock: [{ product, qty }].
+// Saved on the order items as `stockTaken`, so a cancelled order puts back exactly that amount
+// (orders from before the Stock Tracker took nothing, and put nothing back).
+const takenBy = (order, products) => (order?.items || [])
+    .filter((i) => i.stockTaken > 0)
+    .map((i) => ({ product: products.find((p) => p.id === productIdOf(i.id, products)), qty: i.stockTaken }))
+    .filter((x) => x.product);
+
 export function OrderProvider({ children }) {
+    const { products, refreshStock } = useProducts();
     const [orders, setOrders] = useState(() => getLocalOrders());
     const [loading, setLoading] = useState(false);
 
@@ -70,7 +81,29 @@ export function OrderProvider({ children }) {
         }
     };
 
+    // Returns { success: true }, or { success: false, error } when something is out of stock.
     const addOrder = async (orderData) => {
+        // Take the ordered quantities out of stock first (same product in several cart lines counts together).
+        const wanted = new Map();
+        for (const item of orderData.items || []) {
+            const product = products.find((p) => p.id === productIdOf(item.id, products));
+            if (!product) continue; // custom cakes are not stocked
+            const w = wanted.get(product.id) || { product, qty: 0 };
+            w.qty += item.quantity;
+            wanted.set(product.id, w);
+        }
+        let taken = {};
+        try {
+            taken = await takeStock([...wanted.values()]);
+        } catch (error) {
+            refreshStock();
+            if (error instanceof OutOfStockError) return { success: false, error: error.message };
+            console.error('Stock not updated for this order:', error); // never lose a sale over a stock error
+        }
+        const orderItems = (orderData.items || []).map((item) => (
+            taken[productIdOf(item.id, products)] ? { ...item, stockTaken: item.quantity } : item
+        ));
+
         const id = `ORD-${Date.now().toString().slice(-6)}`;
         const customerName = orderData.customer || orderData.userName || `${orderData.firstName || ''} ${orderData.lastName || ''}`.trim() || 'Customer';
         const customerEmail = orderData.email || orderData.userEmail || '';
@@ -91,7 +124,7 @@ export function OrderProvider({ children }) {
             lng: orderData.lng || null,
             delivery_address: `${orderData.address || ''}, ${orderData.city || ''}, ${orderData.province || ''} ${orderData.zipCode || ''}`.trim(),
             notes: orderData.notes || '',
-            items: orderData.items || [],
+            items: orderItems,
             total: orderData.total || 0,
             deliveryFee: orderData.deliveryFee || 50,
             finalTotal: orderData.finalTotal || ((orderData.total || 0) + (orderData.deliveryFee || 50)),
@@ -129,13 +162,31 @@ export function OrderProvider({ children }) {
                 }
                 if (error) throw error;
             } catch (error) {
+                await putBackStock(takenBy(fullOrder, products)); // the store never received this order
                 console.error('Order NOT saved to Supabase:', error);
                 toast.warning('Order saved on this device only — could not reach the database.');
             }
         }
+        refreshStock();
+        return { success: true };
     };
 
+    // Cancelling an order puts its products back in stock; un-cancelling takes them out again.
+    // Returns false (and changes nothing) if an order can't be un-cancelled because of stock.
     const updateOrderStatus = async (orderId, status) => {
+        const stockItems = takenBy(orders.find((o) => o.id === orderId), products);
+        const cancelling = status === 'cancelled';
+        const wasCancelled = orders.find((o) => o.id === orderId)?.status === 'cancelled';
+        const reopening = wasCancelled && !cancelling && stockItems.length > 0;
+        if (reopening) {
+            try {
+                await takeStock(stockItems);
+            } catch (error) {
+                toast.error(error instanceof OutOfStockError ? `Can't reopen this order. ${error.message}` : 'Could not update the stock. Please try again.');
+                return false;
+            }
+        }
+
         setOrders((prev) => {
             const next = prev.map((o) => o.id === orderId ? { ...o, status } : o);
             saveLocalOrders(next);
@@ -144,11 +195,21 @@ export function OrderProvider({ children }) {
 
         if (supabase) {
             try {
-                await supabase.from('orders').update({ status }).eq('id', orderId);
+                // The extra condition makes sure the stock moves once, even if two people click at the same time.
+                let query = supabase.from('orders').update({ status }).eq('id', orderId);
+                if (cancelling) query = query.neq('status', 'cancelled');
+                if (reopening) query = query.eq('status', 'cancelled');
+                const { data, error } = await query.select('id');
+                if (error) throw error;
+                if (cancelling && data.length) await putBackStock(stockItems);
+                if (reopening && !data.length) await putBackStock(stockItems); // already reopened by someone else
             } catch (error) {
+                if (reopening) await putBackStock(stockItems);
                 console.warn('Note: Order status updated locally');
             }
         }
+        if (stockItems.length && (cancelling || reopening)) refreshStock();
+        return true;
     };
 
     const removeOrder = async (orderId) => {
@@ -174,6 +235,7 @@ export function OrderProvider({ children }) {
     return (
         <OrderContext.Provider value={{
             orders,
+            refreshOrders: fetchOrders,
             addOrder,
             updateOrderStatus,
             removeOrder,

@@ -31,7 +31,7 @@ function StaffShell() {
         { path: '/staff/inquiries', icon: MessageSquare, label: 'Inquiries' },
         { path: '/staff/chats', icon: MessageCircle, label: 'Chat Monitor' },
         { path: '/staff/products', icon: Package, label: 'Manage Products' },
-        { path: '/staff/inventory', icon: Archive, label: 'Inventory' },
+        { path: '/staff/stock', icon: Archive, label: 'Stock Tracker' },
         { path: '/staff/designs', icon: Cake, label: 'Design Requests' },
         { path: '/staff/profile', icon: CircleUserRound, label: 'My Profile' },
     ];

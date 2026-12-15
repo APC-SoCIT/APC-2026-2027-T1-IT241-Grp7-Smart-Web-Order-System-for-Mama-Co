@@ -57,7 +57,6 @@ export default function Menu() {
     const navigate = useNavigate();
     const tabsRef = useRef(null);
     const categories = useMemo(() => {
-        const active = products.filter((p) => p.status === 'active');
         return Object.entries(CATEGORY_META)
             .sort((a, b) => a[1].order - b[1].order)
             .map(([title, meta]) => ({
@@ -65,7 +64,7 @@ export default function Menu() {
             code: meta.code,
             title,
             subtitle: meta.subtitle,
-            items: active
+            items: products
                 .filter((p) => p.category === title)
                 .map((p) => ({
                 id: p.id,
@@ -74,6 +73,8 @@ export default function Menu() {
                 price: p.price,
                 from: p.from,
                 popular: p.popular,
+                stock: p.stock, // null = not counted
+                stockStatus: p.stockStatus,
                 description: p.description,
                 // Photo uploaded in Admin → Products; otherwise one of the few bundled images.
                 image: p.image_url || IMAGE_MAP[p.code],
@@ -140,6 +141,8 @@ export default function Menu() {
             return;
         }
         const item = selectedProduct;
+        if (item.stockStatus === 'out-of-stock')
+            return;
         const addonTotal = (item.choiceGroups || []).reduce((sum, g, gi) => sum + (g.options[selectedChoices[gi] ?? 0]?.addon ?? 0), 0);
         const finalPrice = item.price + addonTotal;
         const choicesSummary = (item.choiceGroups || [])
@@ -162,6 +165,11 @@ export default function Menu() {
           </div>)}
         {item.popular && (<span className="absolute top-2 left-2 bg-[#D4A843] text-white text-xs font-semibold px-2 py-1 rounded-full shadow">
             Popular
+          </span>)}
+        {item.stockStatus === 'out-of-stock' ? (<div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+            <span className="bg-red-600 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full shadow">Out of stock</span>
+          </div>) : item.stockStatus === 'low-stock' && (<span className="absolute top-2 right-2 bg-yellow-400 text-yellow-950 text-xs font-semibold px-2 py-1 rounded-full shadow">
+            Only {item.stock} left
           </span>)}
         {/* hover overlay hint */}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
@@ -243,6 +251,8 @@ export default function Menu() {
               <div className="flex items-center gap-2 mb-2">
                 {selectedProduct.popular && (<span className="bg-[#D4A843] text-white text-xs font-semibold px-2.5 py-1 rounded-full">Popular</span>)}
                 {selectedProduct.code && (<span className="bg-gray-100 text-gray-500 text-xs font-mono px-2.5 py-1 rounded-full">{selectedProduct.code}</span>)}
+                {selectedProduct.stockStatus === 'out-of-stock' && (<span className="bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-full">Out of stock</span>)}
+                {selectedProduct.stockStatus === 'low-stock' && (<span className="bg-yellow-100 text-yellow-800 text-xs font-semibold px-2.5 py-1 rounded-full">Only {selectedProduct.stock} left</span>)}
               </div>
 
               {/* Name & price */}
@@ -296,7 +306,7 @@ export default function Menu() {
                     <Minus className="w-4 h-4"/>
                   </button>
                   <span className="w-6 text-center font-bold text-[#2C5F4F]">{qty}</span>
-                  <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity" className="p-2 text-[#2C5F4F] hover:text-[#1F4437] transition-colors">
+                  <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity" disabled={selectedProduct.stock !== null && qty >= selectedProduct.stock} className="p-2 text-[#2C5F4F] hover:text-[#1F4437] disabled:opacity-40 transition-colors">
                     <Plus className="w-4 h-4"/>
                   </button>
                 </div>
@@ -314,9 +324,9 @@ export default function Menu() {
 
             {/* Add to Cart — large sticky footer button */}
             <div className="px-6 py-4 border-t bg-white">
-              <button onClick={handleAddToCart} className="w-full bg-[#D4A843] hover:bg-[#B8923A] active:bg-[#A07830] text-white py-4 rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-3 shadow-lg">
+              <button onClick={handleAddToCart} disabled={selectedProduct.stockStatus === 'out-of-stock'} className="w-full bg-[#D4A843] hover:bg-[#B8923A] active:bg-[#A07830] disabled:bg-gray-300 disabled:cursor-not-allowed text-white py-4 rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-3 shadow-lg">
                 <ShoppingCart className="w-6 h-6"/>
-                Add to Cart
+                {selectedProduct.stockStatus === 'out-of-stock' ? 'Out of stock' : 'Add to Cart'}
                 {qty > 1 && <span className="opacity-80 font-normal text-base">({qty} items)</span>}
               </button>
             </div>

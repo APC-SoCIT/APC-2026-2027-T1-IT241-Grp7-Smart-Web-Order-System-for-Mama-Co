@@ -145,6 +145,12 @@ export default function Checkout() {
             finalTotal,
             paymentMethod,
         };
+        // Place the order first: it can be refused if something just sold out
+        const result = await addOrder(order);
+        if (!result.success) {
+            toast.error(result.error, { duration: 6000 });
+            return;
+        }
         // Save delivery info if checkbox is checked
         if (saveAddress) {
             const sameAddress = addresses.find((a) => a.address.trim().toLowerCase() === formData.address.trim().toLowerCase());
@@ -170,8 +176,6 @@ export default function Checkout() {
                 lng: formData.lng,
             });
         }
-        // Save order
-        await addOrder(order);
         toast.success('Order placed successfully! Thank you for your purchase.', {
             duration: 3000,
         });

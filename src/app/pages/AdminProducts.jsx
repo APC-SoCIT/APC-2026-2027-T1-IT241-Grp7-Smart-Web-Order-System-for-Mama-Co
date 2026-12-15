@@ -4,6 +4,8 @@ import { useProducts } from '../context/ProductContext';
 import { toast } from 'sonner';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { uploadProductImage, deleteProductImage } from '../../lib/productImages';
+import StockModal, { StockBadge } from '../components/StockModal';
+import { STOCK_STATUS } from '../../lib/stock';
 const CATEGORIES = [
     'All Day Breakfast', 'Cakes & Pastries', 'Con Yelo Series', 'Milk Coffee',
     'Non Coffee', 'Soda Pop', 'Side/s', 'Extra/s', 'Beverage', 'Other/s', 'Dessert',
@@ -130,6 +132,7 @@ export default function AdminProducts() {
     const [showAdd, setShowAdd] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [stockTarget, setStockTarget] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
     const [errors, setErrors] = useState({});
     const filtered = products.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -216,10 +219,6 @@ export default function AdminProducts() {
         toast.success(`"${deleteTarget.name}" deleted`);
         setDeleteTarget(null);
     };
-    const toggleStatus = (p) => {
-        updateProduct(p.id, { status: p.status === 'active' ? 'inactive' : 'active' });
-        toast.success(`${p.name} marked ${p.status === 'active' ? 'inactive' : 'active'}`);
-    };
     const modalProps = { form, setForm, errors, saving, onClose: editTarget ? () => setEditTarget(null) : () => setShowAdd(false), onSave: handleSave };
     return (<div className="p-4 sm:p-6">
       <div className="mb-6">
@@ -228,19 +227,15 @@ export default function AdminProducts() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6">
         <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
           <p className="text-gray-500 text-xs sm:text-sm mb-1">Total Products</p>
           <p className="text-2xl sm:text-3xl font-bold text-[#2C5F4F]">{products.length}</p>
         </div>
-        <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
-          <p className="text-gray-500 text-xs sm:text-sm mb-1">Active</p>
-          <p className="text-2xl sm:text-3xl font-bold text-green-600">{products.filter((p) => p.status === 'active').length}</p>
-        </div>
-        <div className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
-          <p className="text-gray-500 text-xs sm:text-sm mb-1">Inactive</p>
-          <p className="text-2xl sm:text-3xl font-bold text-gray-400">{products.filter((p) => p.status === 'inactive').length}</p>
-        </div>
+        {Object.entries(STOCK_STATUS).map(([key, s]) => (<div key={key} className="bg-white rounded-lg shadow-sm p-3 sm:p-5">
+            <p className="text-gray-500 text-xs sm:text-sm mb-1">{s.label}</p>
+            <p className={`text-2xl sm:text-3xl font-bold ${s.text}`}>{products.filter((p) => p.stockStatus === key).length}</p>
+          </div>))}
       </div>
 
       {/* Actions Bar */}
@@ -285,10 +280,9 @@ export default function AdminProducts() {
                   <td className="py-3 px-5 text-sm text-gray-600">{p.category}</td>
                   <td className="py-3 px-5 text-sm font-semibold text-[#D4A843]">₱ {p.price}</td>
                   <td className="py-3 px-5">
-                    <button onClick={() => toggleStatus(p)} className={`inline-flex px-3 py-1 rounded-full text-xs font-medium transition-colors ${p.status === 'active'
-                ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
-                      {p.status === 'active' ? 'Active' : 'Inactive'}
+                    <button onClick={() => setStockTarget(p)} title="Update stock" aria-label={`Update stock of ${p.name}`} className="text-left hover:opacity-75 transition-opacity">
+                      <StockBadge status={p.stockStatus}/>
+                      <span className="block text-xs text-gray-500 mt-1 pl-1 whitespace-nowrap">{p.stock === null ? 'Not counted yet' : `${p.stock} left`}</span>
                     </button>
                   </td>
                   <td className="py-3 px-5">
@@ -313,6 +307,8 @@ export default function AdminProducts() {
 
       {/* Add / Edit Modal */}
       {(showAdd || editTarget) && (<ProductModal title={editTarget ? 'Edit Product' : 'Add New Product'} isEdit={!!editTarget} {...modalProps}/>)}
+
+      {stockTarget && <StockModal product={stockTarget} onClose={() => setStockTarget(null)}/>}
 
       {/* Delete Confirm */}
       {deleteTarget && (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">

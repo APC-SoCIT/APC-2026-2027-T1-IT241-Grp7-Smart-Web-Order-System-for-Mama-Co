@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { toast } from 'sonner';
 import { INITIAL_PRODUCTS } from '../../lib/fallbackData';
+import { changeStock, fetchStockRows, stockRowId, withStock } from '../../lib/stock';
 
 const ProductContext = createContext(undefined);
 
@@ -12,8 +13,37 @@ const IMAGE_SETUP_MESSAGE =
     'Product images need a one-time database update. Run supabase/migrations/product_images.sql in the Supabase SQL Editor.';
 
 export function ProductProvider({ children }) {
-    const [products, setProducts] = useState([]);
+    const [rawProducts, setProducts] = useState([]);
+    const [stockRows, setStockRows] = useState({}); // { [inventory row id]: row }
+    const [stockError, setStockError] = useState(false);
     const [loading, setLoading] = useState(true);
+
+    // Each product also carries: stock (null = not counted yet), lowLevel, lastRestocked, stockStatus
+    const products = useMemo(
+        () => rawProducts.map((p) => withStock(p, stockRows[stockRowId(p.id)])),
+        [rawProducts, stockRows],
+    );
+
+    const refreshStock = useCallback(async () => {
+        try {
+            const rows = await fetchStockRows();
+            setStockRows(Object.fromEntries(rows.map((r) => [r.id, r])));
+            setStockError(false);
+        } catch (error) {
+            console.warn('Could not load product stock:', error);
+            setStockError(true);
+        }
+    }, []);
+
+    // Add to / correct a product's stock. Throws if it could not be saved.
+    const saveStock = async (product, { add, set, lowLevel }) => {
+        const row = await changeStock(product, (r) => {
+            const now = Number(r?.current_stock) || 0;
+            return { stock: set ?? now + (add || 0), lowLevel, restocked: !!add };
+        });
+        setStockRows((prev) => ({ ...prev, [row.id]: row }));
+        return row;
+    };
 
     useEffect(() => {
         fetchProducts();
@@ -22,6 +52,7 @@ export function ProductProvider({ children }) {
     const fetchProducts = async () => {
         try {
             setLoading(true);
+            await refreshStock(); // first, so the menu never briefly shows a sold-out product as available
             if (!supabase) {
                 setProducts(INITIAL_PRODUCTS);
                 return;
@@ -93,6 +124,7 @@ export function ProductProvider({ children }) {
             }
             const { error } = await supabase.from('products').delete().eq('id', id);
             if (error) throw error;
+            await supabase.from('inventory').delete().eq('id', stockRowId(id)); // its stock count goes with it
             setProducts((prev) => prev.filter((p) => p.id !== id));
             toast.success('Product deleted successfully');
         } catch (error) {
@@ -102,7 +134,7 @@ export function ProductProvider({ children }) {
     };
 
     return (
-        <ProductContext.Provider value={{ products, addProduct, updateProduct, deleteProduct, loading }}>
+        <ProductContext.Provider value={{ products, addProduct, updateProduct, deleteProduct, loading, stockError, refreshStock, saveStock }}>
             {children}
         </ProductContext.Provider>
     );

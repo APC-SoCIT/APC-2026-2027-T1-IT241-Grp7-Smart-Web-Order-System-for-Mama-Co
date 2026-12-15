@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import Layout from "./components/Layout";
 import AdminLayout from "./components/AdminLayout";
 import AccountPage from "./pages/AccountPage";
@@ -20,7 +20,7 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminOrders from "./pages/AdminOrders";
 import AdminCustomers from "./pages/AdminCustomers";
 import AdminSales from "./pages/AdminSales";
-import AdminInventory from "./pages/AdminInventory";
+import StockTracker from "./pages/StockTracker";
 import AdminManageStaff from "./pages/AdminManageStaff";
 import AdminDesignRequests from "./pages/AdminDesignRequests";
 import AdminChats from "./pages/AdminChats";
@@ -56,7 +56,8 @@ export const router = createBrowserRouter([
             { path: "orders", Component: AdminOrders },
             { path: "customers", Component: AdminCustomers },
             { path: "sales", Component: AdminSales },
-            { path: "inventory", Component: AdminInventory },
+            { path: "stock", Component: StockTracker },
+            { path: "inventory", loader: () => redirect("/admin/stock") }, // old address
             { path: "staff", Component: AdminManageStaff },
             { path: "designs", Component: AdminDesignRequests },
             { path: "chats", Component: AdminChats },
@@ -84,9 +85,10 @@ export const router = createBrowserRouter([
                 lazy: () => import("./pages/AdminChats").then((m) => ({ Component: m.default })),
             },
             {
-                path: "inventory",
-                lazy: () => import("./pages/StaffInventory").then((m) => ({ Component: m.default })),
+                path: "stock",
+                lazy: () => import("./pages/StockTracker").then((m) => ({ Component: m.default })),
             },
+            { path: "inventory", loader: () => redirect("/staff/stock") }, // old address
             {
                 path: "products",
                 lazy: () => import("./pages/StaffProducts").then((m) => ({ Component: m.default })),

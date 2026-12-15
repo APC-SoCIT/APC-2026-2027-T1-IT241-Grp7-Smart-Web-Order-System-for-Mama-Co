@@ -31,7 +31,7 @@ function AdminShell() {
         { path: '/admin/orders', icon: ShoppingCart, label: 'Order History' },
         { path: '/admin/customers', icon: Users, label: 'Customer List' },
         { path: '/admin/sales', icon: TrendingUp, label: 'Sales Reports' },
-        { path: '/admin/inventory', icon: Archive, label: 'Inventory Tracker' },
+        { path: '/admin/stock', icon: Archive, label: 'Stock Tracker' },
         { path: '/admin/staff', icon: UserCog, label: 'Manage Staff' },
         { path: '/admin/designs', icon: Cake, label: 'Design Requests' },
         { path: '/admin/chats', icon: MessageCircle, label: 'Chat Monitor' },

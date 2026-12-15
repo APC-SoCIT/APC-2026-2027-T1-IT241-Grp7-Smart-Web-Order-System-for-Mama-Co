@@ -21,9 +21,8 @@ export default function StaffOrders() {
         const matchStatus = filterStatus === 'all' || o.status === filterStatus;
         return matchSearch && matchStatus;
     });
-    const handleStatus = (id, status) => {
-        updateOrderStatus(id, status);
-        toast.success(`Order ${id} marked as ${status}`);
+    const handleStatus = async (id, status) => {
+        if (await updateOrderStatus(id, status)) toast.success(`Order ${id} marked as ${status}`);
     };
     return (<div className="p-4 sm:p-6">
       <div className="mb-6">

@@ -82,7 +82,7 @@ FOOD PHILOSOPHY: Great food starts with great ingredients — fresh, quality ing
 THIS WEBSITE (the "Smart Web Order System" for Mama & Co.):
 - Built as a student project by APC (Asia Pacific College) IT241 Group 7: Nathaniel Villaflor, Ashton Brian Garcia, John Carlo Baracena and Charlize Jacee Garcia.
 - Pages: Home; Products (the menu, add to cart); Design (AI-assisted custom cake designer, send a design request); Inquiries (questions/special requests); My Orders (track orders, approved cake designs); Profile (name, phone, saved delivery addresses, password); Account (sign up / sign in; sign-up needs a confirmation email); Branches; Our Story; Our Food; Privacy Policy; and this chat assistant ("Fat Mama Assistant", an AI that answers questions about Fat Mama and this website).
-- Staff and admins sign in to their own dashboards to manage orders, products, inventory and inquiries (customers can't access these).
+- Staff and admins sign in to their own dashboards to manage orders, products, stock and inquiries (customers can't access these).
 
 PRIVACY POLICY (summary; last updated May 16, 2026): Mama & Co collects name and contact details, delivery address/location, account credentials, order history and preferences, payment method information, and delivery notes — to process and deliver orders, send order updates, improve service, send promotions (only with consent), prevent fraud and meet legal obligations. Customers can access, correct or request a copy of their data. Consent to the policy is required before checkout. Full details are on the Privacy Policy page.
 `.trim();
@@ -133,6 +133,8 @@ function readEnv(name: string): string {
 let menuCache: { text: string; at: number } | null = null;
 
 interface ProductRow {
+  id: string;
+  status?: string | null;
   name: string;
   category: string;
   price: number;
@@ -148,13 +150,19 @@ async function getMenuText(): Promise<string> {
     const supabase = createClient(url, key, { auth: { persistSession: false } });
     const { data, error } = await supabase
       .from('products')
-      .select('name, category, price, from, description')
-      .eq('status', 'active');
+      .select('id, status, name, category, price, from, description');
     if (error) throw error;
+    // Product stock (Stock Tracker): a counted product is sold out at 0; an uncounted one if it was "inactive".
+    const { data: stock } = await supabase.from('inventory').select('id, current_stock').eq('category', 'Product');
+    const counts = new Map((stock || []).map((r) => [r.id as string, Number(r.current_stock) || 0]));
+    const soldOut = (p: ProductRow) => {
+      const left = counts.get(`product:${p.id}`);
+      return left === undefined ? p.status === 'inactive' : left <= 0;
+    };
 
     const byCategory = new Map<string, string[]>();
     for (const p of (data || []) as ProductRow[]) {
-      const line = `- ${p.name}: ${p.from ? 'from ' : ''}₱${p.price}${p.description ? ` (${p.description})` : ''}`;
+      const line = `- ${p.name}: ${p.from ? 'from ' : ''}₱${p.price}${p.description ? ` (${p.description})` : ''}${soldOut(p) ? ' [OUT OF STOCK right now]' : ''}`;
       const list = byCategory.get(p.category) || [];
       list.push(line);
       byCategory.set(p.category, list);
