@@ -116,7 +116,8 @@ export function AuthProvider({ children }) {
     const login = async (emailOrUser, password) => {
         // Support direct user object pass (e.g. from quick buttons or AccountPage)
         if (typeof emailOrUser === 'object' && emailOrUser !== null) {
-            const role = emailOrUser.role || (emailOrUser.email?.includes('admin') ? 'admin' : emailOrUser.email?.includes('staff') ? 'staff' : 'customer');
+            // The role always comes from the saved account, never from the email text.
+            const role = emailOrUser.role || 'customer';
             const formatted = { ...emailOrUser, role };
             setUser(formatted);
             saveLocalCustomer(formatted);
@@ -166,7 +167,7 @@ export function AuthProvider({ children }) {
                         toast.error("Your staff account has been deactivated.");
                         return { success: false };
                     }
-                    const role = staffData.email.includes('admin') || staffData.role === 'admin' ? 'admin' : 'staff';
+                    const role = staffData.role === 'admin' ? 'admin' : 'staff';
                     const userData = { ...staffData, role };
                     setUser(userData);
                     return { success: true, user: userData, role };
@@ -204,7 +205,7 @@ export function AuthProvider({ children }) {
                     toast.error("Your staff account has been deactivated.");
                     return { success: false };
                 }
-                const role = matchStaff.email.includes('admin') ? 'admin' : 'staff';
+                const role = matchStaff.role === 'admin' ? 'admin' : 'staff';
                 const userData = { ...matchStaff, role };
                 setUser(userData);
                 return { success: true, user: userData, role };
@@ -565,8 +566,9 @@ export function AuthProvider({ children }) {
         <AuthContext.Provider value={{
             user,
             isLoggedIn: !!user,
-            isAdmin: user?.role === 'admin' || user?.email === 'admin@fatmama.ph' || user?.email?.toLowerCase().includes('admin'),
-            isStaff: user?.role === 'staff' || user?.email?.toLowerCase().includes('staff'),
+            // Only the saved role counts. An email like "myadmin@gmail.com" stays a customer.
+            isAdmin: user?.role === 'admin',
+            isStaff: user?.role === 'staff',
             login,
             signup,
             verifyEmail,
